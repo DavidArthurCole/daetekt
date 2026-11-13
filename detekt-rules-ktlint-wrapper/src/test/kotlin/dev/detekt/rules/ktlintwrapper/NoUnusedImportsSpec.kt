@@ -28,6 +28,7 @@ class NoUnusedImportsSpec {
             fun f() = 5
         """.trimIndent()
 
+        // autoCorrect is off so that the reported locations are not shifted by the correction itself
         val findings = NoUnusedImports(TestConfig(Config.AUTO_CORRECT_KEY to false)).lint(code)
 
         assertThat(findings).satisfiesExactlyInAnyOrder(
