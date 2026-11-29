@@ -174,11 +174,11 @@ dependencies {
 }
 
 gradlePlugin {
-    website = "https://detekt.dev"
-    vcsUrl = "https://github.com/detekt/detekt"
+    website = "https://github.com/DavidArthurCole/daetekt"
+    vcsUrl = "https://github.com/DavidArthurCole/daetekt"
     plugins {
         register("io.github.davidarthurcole.daetekt.base") {
-            displayName = "Static code analysis for Kotlin - Base Plugin"
+            displayName = "daetekt - Base Plugin"
             description = "Static code analysis for Kotlin - Base Plugin"
             implementationClass = "dev.detekt.gradle.plugin.DetektBasePlugin"
             compatibility {
@@ -186,7 +186,7 @@ gradlePlugin {
             }
         }
         register("io.github.davidarthurcole.daetekt") {
-            displayName = "Static code analysis for Kotlin"
+            displayName = "daetekt"
             description = "Static code analysis for Kotlin"
             implementationClass = "dev.detekt.gradle.plugin.DetektPlugin"
             compatibility {
@@ -194,7 +194,7 @@ gradlePlugin {
             }
         }
         configureEach {
-            tags = listOf("kotlin", "detekt", "code-analysis", "linter", "codesmells", "android")
+            tags = listOf("kotlin", "daetekt", "detekt", "code-analysis", "linter", "codesmells", "android")
         }
     }
     // Source sets that require the Gradle TestKit dependency

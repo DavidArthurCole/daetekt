@@ -17,8 +17,8 @@ mavenPublishing {
     }
     pom {
         description = "Static code analysis for Kotlin"
-        name = "detekt"
-        url = "https://detekt.dev"
+        name = "daetekt"
+        url = "https://github.com/DavidArthurCole/daetekt"
         licenses {
             license {
                 name = "The Apache Software License, Version 2.0"
@@ -28,13 +28,15 @@ mavenPublishing {
         }
         developers {
             developer {
-                id = "detekt Developers"
-                name = "detekt Developers"
-                email = "info@detekt.dev"
+                id = "DavidArthurCole"
+                name = "DavidArthurCole"
+                email = "mail@davidarthurcole.me"
             }
         }
         scm {
-            url = "https://github.com/detekt/detekt"
+            url = "https://github.com/DavidArthurCole/daetekt"
+            connection = "scm:git:https://github.com/DavidArthurCole/daetekt.git"
+            developerConnection = "scm:git:ssh://git@github.com/DavidArthurCole/daetekt.git"
         }
     }
 }
