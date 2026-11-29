@@ -377,6 +377,8 @@ performance:
     active: false
   UnnecessaryPartOfBinaryExpression:
     active: false
+  UnnecessarySubjectlessWhen:
+    active: false
   UnnecessaryTemporaryInstantiation:
     active: true
   UnnecessaryTypeCasting:
@@ -609,6 +611,8 @@ style:
     active: false
     includeElvis: true
   ClassOrdering:
+    active: false
+  CollapseAnnotationUseSiteTargets:
     active: false
   CollapsibleIfStatements:
     active: false
