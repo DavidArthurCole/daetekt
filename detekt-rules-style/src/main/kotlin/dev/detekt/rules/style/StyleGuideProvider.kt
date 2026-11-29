@@ -92,6 +92,7 @@ class StyleGuideProvider : DefaultRuleSetProvider {
                 ::UseIfInsteadOfWhen,
                 ::RedundantConstructorKeyword,
                 ::RedundantExplicitType,
+                ::CollapseAnnotationUseSiteTargets,
                 ::UseArrayLiteralsInAnnotations,
                 ::MultilineLambdaItParameter,
                 ::StringShouldBeRawString,
@@ -102,7 +103,6 @@ class StyleGuideProvider : DefaultRuleSetProvider {
                 ::DoubleNegativeLambda,
                 ::DoubleNegativeExpression,
                 ::UnnecessaryFullyQualifiedName,
-                ::UseContextSensitiveResolution,
             )
         )
 }

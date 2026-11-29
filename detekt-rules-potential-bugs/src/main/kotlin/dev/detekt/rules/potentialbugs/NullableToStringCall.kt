@@ -57,6 +57,8 @@ class NullableToStringCall(config: Config) :
         val stringTemplateEntry = (qualifiedExpression ?: callExpression ?: expression).parent as? KtStringTemplateEntry
 
         when {
+            // A safe call never returns the string "null". With an unresolved receiver it binds to
+            // the nullable `Any?.toString()` extension and was reported (#9074).
             qualifiedExpression !is KtSafeQualifiedExpression && callExpression?.calls(toString) == true ->
                 report(qualifiedExpression ?: callExpression)
 
