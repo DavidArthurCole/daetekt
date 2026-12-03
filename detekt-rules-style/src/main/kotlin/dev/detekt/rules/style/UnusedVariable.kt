@@ -80,8 +80,11 @@ private class UnusedVariableVisitor(private val allowedNames: Regex) : DetektVis
 
     private val variables = mutableMapOf<PsiElement, KtNamedDeclaration>()
     private val usedVariables = mutableSetOf<PsiElement>()
+    private val nameReferences = mutableListOf<KtNameReferenceExpression>()
+    private val argumentExpressions = mutableListOf<KtExpression>()
 
     fun getUnusedReports(): List<Finding> {
+        resolveUsages()
         val unusedVariableNames = variables
             .filterKeys { it !in usedVariables }
 
@@ -121,21 +124,23 @@ private class UnusedVariableVisitor(private val allowedNames: Regex) : DetektVis
         super.visitReferenceExpression(expression)
 
         when (expression) {
-            is KtNameReferenceExpression -> {
-                analyze(expression) {
-                    usedVariables.addIfNotNull(expression.resolveToLocalVariableSymbol()?.psi)
-                }
-            }
+            is KtNameReferenceExpression -> nameReferences += expression
 
-            is KtCallExpression -> {
-                val arguments = expression.getChildrenOfType<KtValueArgumentList>().flatMap { it.arguments }
-                if (arguments.isNotEmpty()) {
-                    analyze(expression) {
-                        arguments.forEach {
-                            usedVariables.addIfNotNull(it.getArgumentExpression()?.resolveToLocalVariableSymbol()?.psi)
-                        }
-                    }
-                }
+            is KtCallExpression ->
+                argumentExpressions += expression.getChildrenOfType<KtValueArgumentList>()
+                    .flatMap { it.arguments }
+                    .mapNotNull { it.getArgumentExpression() }
+        }
+    }
+
+    private fun resolveUsages() {
+        if (variables.isEmpty()) return
+        val names = variables.values.mapTo(HashSet()) { it.nameAsSafeName.identifier }
+        val candidates = nameReferences.filter { it.getReferencedName() in names } +
+            argumentExpressions.filter { it !is KtNameReferenceExpression }
+        candidates.forEach { expression ->
+            analyze(expression) {
+                usedVariables.addIfNotNull(expression.resolveToLocalVariableSymbol()?.psi)
             }
         }
     }

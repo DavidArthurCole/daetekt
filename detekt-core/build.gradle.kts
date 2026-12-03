@@ -1,5 +1,7 @@
 @file:Suppress("StringLiteralDuplication")
 
+import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
+
 plugins {
     id("module")
 }
@@ -127,6 +129,33 @@ tasks.processResources {
 
 tasks.sourcesJar {
     inputs.files(generateDefaultDetektConfig, generateDeprecationList)
+}
+
+tasks.register<Test>("stressTest") {
+    description = "Runs the opt-in multi-session stress tests. Not part of check."
+    group = "verification"
+    useJUnitPlatform { includeTags("stress") }
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    systemProperty("detekt.stress", "true")
+    val stressLibraries = configurations.testRuntimeClasspath.map { runtimeClasspath ->
+        runtimeClasspath.files
+            .filter { file -> listOf("kotlin-stdlib", "assertj-core", "junit-jupiter-api").any(file.name::startsWith) }
+            .joinToString(File.pathSeparator) { it.absolutePath }
+    }
+    doFirst {
+        systemProperty("detekt.stress.libraries", stressLibraries.get())
+    }
+    outputs.upToDateWhen { false }
+}
+
+tasks.withType<Test>().matching { it.name == "stressTest" }.configureEach {
+    maxParallelForks = 1
+    configure<DevelocityTestConfiguration> {
+        testRetry {
+            maxRetries = 0
+        }
+    }
 }
 
 tasks.register<Exec>("verifyGeneratorOutput") {

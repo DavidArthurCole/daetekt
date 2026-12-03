@@ -18,6 +18,43 @@ import org.jetbrains.kotlin.psi.UserDataProperty
  */
 internal var KtFile.ktlintFileCopy: KtFile? by UserDataProperty(Key("ktlintFileCopy"))
 
+internal class KtlintFileState(
+    val rootStamp: Long,
+    val modified: String?,
+    val copy: KtFile,
+    val copyStamp: Long,
+    val positionByOffset: (offset: Int) -> Pair<Int, Int>,
+) {
+    fun servesFrom(root: KtFile, editable: Boolean): Boolean =
+        if (copy === root) !editable else copy === root.ktlintFileCopy
+
+    fun isCurrentFor(root: KtFile, text: String?, editable: Boolean): Boolean =
+        rootStamp == root.modificationStamp &&
+            modified === text &&
+            servesFrom(root, editable) &&
+            copy.modificationStamp == copyStamp
+}
+
+internal var KtFile.ktlintFileState: KtlintFileState? by UserDataProperty(Key("ktlintFileState"))
+
+private val alwaysCopy: Boolean = System.getProperty("detekt.ktlintFileCopy") == "true"
+
+internal fun sharedFileState(root: KtFile, editable: Boolean = true): KtlintFileState {
+    val state = root.ktlintFileState
+    val modified = root.modifiedText
+    if (state != null && state.isCurrentFor(root, modified, editable)) {
+        return state
+    }
+    val copy = if (editable || modified != null || alwaysCopy) sharedFileCopy(root) else root
+    return KtlintFileState(
+        rootStamp = root.modificationStamp,
+        modified = modified,
+        copy = copy,
+        copyStamp = copy.modificationStamp,
+        positionByOffset = KtLintLineColCalculator.calculateLineColByOffset(copy.text),
+    ).also { root.ktlintFileState = it }
+}
+
 /**
  * Returns the shared mutable copy of [root], creating it if absent or if the cached copy no longer
  * matches [root]'s current content. The cache is validated against `modifiedText ?: text`: once an

@@ -1,5 +1,6 @@
 package dev.detekt.tooling.api.spec
 
+import java.nio.file.Path
 import java.util.concurrent.ExecutorService
 
 interface ExecutionSpec {
@@ -18,4 +19,10 @@ interface ExecutionSpec {
      * Uses [executorService] to run rules in parallel.
      */
     val parallelAnalysis: Boolean
+
+    val analysisSessions: Int get() = 1
+
+    val profileOutput: Path? get() = null
+
+    val validateClasspath: Boolean get() = true
 }

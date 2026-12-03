@@ -115,9 +115,12 @@ public abstract interface class dev/detekt/tooling/api/spec/ConfigSpec {
 }
 
 public abstract interface class dev/detekt/tooling/api/spec/ExecutionSpec {
+	public fun getAnalysisSessions ()I
 	public abstract fun getExecutorService ()Ljava/util/concurrent/ExecutorService;
 	public abstract fun getParallelAnalysis ()Z
 	public abstract fun getParallelParsing ()Z
+	public fun getProfileOutput ()Ljava/nio/file/Path;
+	public fun getValidateClasspath ()Z
 }
 
 public abstract interface class dev/detekt/tooling/api/spec/ExtensionsSpec {
@@ -269,12 +272,18 @@ public final class dev/detekt/tooling/dsl/ExecutionSpecBuilder : dev/detekt/tool
 	public fun <init> ()V
 	public fun build ()Ldev/detekt/tooling/api/spec/ExecutionSpec;
 	public synthetic fun build ()Ljava/lang/Object;
+	public final fun getAnalysisSessions ()I
 	public final fun getExecutorService ()Ljava/util/concurrent/ExecutorService;
 	public final fun getParallelAnalysis ()Z
 	public final fun getParallelParsing ()Z
+	public final fun getProfileOutput ()Ljava/nio/file/Path;
+	public final fun getValidateClasspath ()Z
+	public final fun setAnalysisSessions (I)V
 	public final fun setExecutorService (Ljava/util/concurrent/ExecutorService;)V
 	public final fun setParallelAnalysis (Z)V
 	public final fun setParallelParsing (Z)V
+	public final fun setProfileOutput (Ljava/nio/file/Path;)V
+	public final fun setValidateClasspath (Z)V
 }
 
 public final class dev/detekt/tooling/dsl/ExtensionsSpecBuilder : dev/detekt/tooling/dsl/Builder {

@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.scopes.memberScope
 import org.jetbrains.kotlin.analysis.api.scopes.staticMemberScope
 import org.jetbrains.kotlin.analysis.api.session.analyze
+import org.jetbrains.kotlin.analysis.api.signatures.KaVariableSignature
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
@@ -43,6 +44,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.containingDeclaration
 import org.jetbrains.kotlin.analysis.api.symbols.isSubClassOf
 import org.jetbrains.kotlin.analysis.api.symbols.markers.KaNamedSymbol
@@ -223,7 +225,7 @@ class UseContextSensitiveResolution(config: Config) :
         super.visitCallExpression(expression)
         if (expression.typeArgumentList != null) return
 
-        val callee = expression.calleeExpression as? KtNameReferenceExpression ?: return
+        if (expression.calleeExpression !is KtNameReferenceExpression) return
         val qualified = qualifiedArguments(expression) ?: return
         val names = qualified.map { it.selectorExpression as? KtNameReferenceExpression ?: return }
 
@@ -236,32 +238,45 @@ class UseContextSensitiveResolution(config: Config) :
             if (!qualified.all { qualifiesWith(it, owner) }) return
             if (!qualified.all { decidesTypeArgument(resolved, it) }) return
 
-            val arguments = names.joinToString { it.getReferencedName() }
-            val original = "${callee.text}(${qualified.joinToString { it.text }})"
-            // val roles: List<Role> = listOf(Role.Admin) already gives listOf its type argument
-            val typed = expression.expressionType?.let { expectedType(expression)?.semanticallyEquals(it) } == true
-            val inferredAsOwner = qualified.all {
-                resolved.valueArgumentMapping[it]?.returnType?.isClass(owner) == true
+            reportQualifiedArguments(expression, qualified, names, resolved, owner)
+        }
+    }
+
+    @OptIn(KaContextParameterApi::class)
+    context(_: KaSession)
+    private fun reportQualifiedArguments(
+        expression: KtCallExpression,
+        qualified: List<KtDotQualifiedExpression>,
+        names: List<KtNameReferenceExpression>,
+        resolved: KaFunctionCall<*>,
+        owner: KaNamedClassSymbol,
+    ) {
+        val callee = expression.calleeExpression?.text.orEmpty()
+        val arguments = names.joinToString { it.getReferencedName() }
+        val original = "$callee(${qualified.joinToString { it.text }})"
+        // val roles: List<Role> = listOf(Role.Admin) already gives listOf its type argument
+        val typed = expression.expressionType?.let { expectedType(expression)?.semanticallyEquals(it) } == true
+        val inferredAsOwner = qualified.all {
+            resolved.valueArgumentMapping[it]?.returnType?.isClass(owner) == true
+        }
+        when {
+            inferredAsOwner && typed ->
+                report(expression, "$callee($arguments)", "the expected type is known", original)
+
+            // listOf<Role>(Admin) is no shorter than listOf(Role.Admin)
+            qualified.size < 2 -> return
+
+            // listOf<Response>(...) would be missing Response's own type arguments
+            inferredAsOwner && owner.typeParameters.isEmpty() -> {
+                val receiver = qualified.first().receiverExpression.text
+                val reason = "a type argument gives the names an expected type"
+                report(expression, "$callee<$receiver>($arguments)", reason, original)
             }
-            when {
-                inferredAsOwner && typed ->
-                    report(expression, "${callee.text}($arguments)", "the expected type is known", original)
 
-                // listOf<Role>(Admin) is no shorter than listOf(Role.Admin)
-                qualified.size < 2 -> return
-
-                // listOf<Response>(...) would be missing Response's own type arguments
-                inferredAsOwner && owner.typeParameters.isEmpty() -> {
-                    val receiver = qualified.first().receiverExpression.text
-                    val reason = "a type argument gives the names an expected type"
-                    report(expression, "${callee.text}<$receiver>($arguments)", reason, original)
+            qualified.first().expressionType?.isSearchedIn(owner) == true ->
+                qualified.zip(names).drop(1).forEach { (argument, name) ->
+                    report(argument, name.getReferencedName(), "the expected type is known")
                 }
-
-                qualified.first().expressionType?.isSearchedIn(owner) == true ->
-                    qualified.zip(names).drop(1).forEach { (argument, name) ->
-                        report(argument, name.getReferencedName(), "the expected type is known")
-                    }
-            }
         }
     }
 
@@ -479,6 +494,17 @@ class UseContextSensitiveResolution(config: Config) :
             ?: info?.successfulCallOrNull<KaCompoundVariableAccessCall>()?.compoundOperation?.operationCall
     }
 
+    private fun argumentSignature(
+        call: KtElement,
+        resolved: KaFunctionCall<*>,
+        argument: KtExpression,
+    ): KaVariableSignature<KaValueParameterSymbol>? =
+        resolved.valueArgumentMapping[argument] ?: resolved.signature.valueParameters.singleOrNull()?.takeIf {
+            call is KtBinaryExpression &&
+                call.right == argument &&
+                call.operationToken in KtTokens.AUGMENTED_ASSIGNMENTS
+        }
+
     @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun operandType(binary: KtBinaryExpression, operand: KtExpression): KaType? =
@@ -491,7 +517,7 @@ class UseContextSensitiveResolution(config: Config) :
             KtTokens.ELVIS -> if (binary.right == operand) binary.left?.expressionType else null
 
             else -> {
-                val signature = functionCall(binary)?.valueArgumentMapping?.get(operand)
+                val signature = functionCall(binary)?.let { argumentSignature(binary, it, operand) }
                 signature?.returnType?.takeUnless {
                     isInferred(binary, operand, selectorName(operand)) { type -> type }
                 }
@@ -592,7 +618,7 @@ class UseContextSensitiveResolution(config: Config) :
         select: (KaType) -> KaType?,
     ): Boolean {
         val resolved = functionCall(call)
-        val signature = resolved?.valueArgumentMapping?.get(argument)
+        val signature = resolved?.let { argumentSignature(call, it, argument) }
         val declared = signature?.let { select(it.symbol.returnType) }
         val substituted = signature?.let { select(it.returnType) }
         if (resolved == null || declared == null || substituted == null) return true
@@ -658,8 +684,9 @@ class UseContextSensitiveResolution(config: Config) :
     private fun mayLoseQualifier(expression: KtExpression): Boolean {
         val unwrapped = KtPsiUtil.safeDeparenthesize(expression)
         if (unwrapped.isBranchBody()) return true
-        val selector = (unwrapped as? KtDotQualifiedExpression)?.selectorExpression as? KtNameReferenceExpression
-            ?: return false
+        val qualified = unwrapped as? KtDotQualifiedExpression ?: return false
+        if (qualified.selectorExpression is KtCallExpression) return qualified.receiverExpression.isNameChain()
+        val selector = qualified.selectorExpression as? KtNameReferenceExpression ?: return false
 
         @OptIn(KaExperimentalApi::class)
         val symbol = selector.resolveSuccessfulSymbol() ?: return true

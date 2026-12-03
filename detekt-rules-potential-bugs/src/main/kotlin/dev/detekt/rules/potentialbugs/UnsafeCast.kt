@@ -52,7 +52,9 @@ class UnsafeCast(config: Config) :
 
         val isCastNeverSucceeds = analyze(expression) {
             expression
-                .diagnostics().directOnly(true).withCheckers(KaDiagnosticCheckerKind.COMMON)
+                .diagnostics()
+                .directOnly(true)
+                .withCheckers(KaDiagnosticCheckerKind.COMMON)
                 .any { it is KaFirDiagnostic.CastNeverSucceeds }
         }
 

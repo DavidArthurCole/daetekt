@@ -44,7 +44,9 @@ class Deprecation(config: Config) :
     private fun deprecationDiagnostic(element: KtElement): String? =
         analyze(element) {
             element
-                .diagnostics().directOnly(true).withCheckers(KaDiagnosticCheckerKind.COMMON)
+                .diagnostics()
+                .directOnly(true)
+                .withCheckers(KaDiagnosticCheckerKind.COMMON)
                 .firstNotNullOfOrNull { it as? KaFirDiagnostic.Deprecation }
                 ?.message
         }

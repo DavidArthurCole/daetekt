@@ -41,7 +41,9 @@ class UnnecessarySafeCall(config: Config) :
 
         val isUnnecessarySafeCall = analyze(expression) {
             expression
-                .diagnostics().directOnly(true).withCheckers(KaDiagnosticCheckerKind.COMMON)
+                .diagnostics()
+                .directOnly(true)
+                .withCheckers(KaDiagnosticCheckerKind.COMMON)
                 .any { it is KaFirDiagnostic.UnnecessarySafeCall }
         }
 

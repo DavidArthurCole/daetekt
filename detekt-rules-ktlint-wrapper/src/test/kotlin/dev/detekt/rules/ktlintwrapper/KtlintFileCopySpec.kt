@@ -5,6 +5,7 @@ import dev.detekt.api.modifiedText
 import dev.detekt.rules.ktlintwrapper.wrappers.NoLineBreakBeforeAssignment
 import dev.detekt.rules.ktlintwrapper.wrappers.NoSemicolons
 import dev.detekt.test.FakeLanguageVersionSettings
+import dev.detekt.test.TestConfig
 import dev.detekt.test.utils.compileContentForTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -23,6 +24,40 @@ class KtlintFileCopySpec {
 
         assertThat(firstCopy).isNotNull()
         assertThat(secondCopy).isSameAs(firstCopy)
+    }
+
+    @Test
+    fun `rules that do not correct walk the analysed file and report the same findings`() {
+        val content = "fun main()\n= Unit\n"
+        val correcting = compileContentForTest(content, "Correcting.kt")
+        val reporting = compileContentForTest(content, "Reporting.kt")
+        val off = TestConfig("autoCorrect" to false)
+
+        val expected = NoLineBreakBeforeAssignment(Config.empty)
+            .visitFile(correcting, FakeLanguageVersionSettings())
+            .map { it.message to it.entity.location.source }
+        val actual = NoLineBreakBeforeAssignment(off)
+            .visitFile(reporting, FakeLanguageVersionSettings())
+            .map { it.message to it.entity.location.source }
+        NoSemicolons(off).visitFile(reporting, FakeLanguageVersionSettings())
+
+        assertThat(actual).isEqualTo(expected).hasSize(1)
+        assertThat(reporting.ktlintFileCopy).isNull()
+        assertThat(reporting.modifiedText).isNull()
+        assertThat(reporting.text).isEqualTo(content)
+    }
+
+    @Test
+    fun `a correcting rule gets a copy after a rule that did not correct`() {
+        val content = "fun main()\n= Unit\n"
+        val ktFile = compileContentForTest(content, "Mixed.kt")
+
+        NoSemicolons(TestConfig("autoCorrect" to false)).visitFile(ktFile, FakeLanguageVersionSettings())
+        val findings = NoLineBreakBeforeAssignment(Config.empty).visitFile(ktFile, FakeLanguageVersionSettings())
+
+        assertThat(findings).hasSize(1)
+        assertThat(ktFile.ktlintFileCopy).isNotNull().isNotSameAs(ktFile)
+        assertThat(ktFile.text).isEqualTo(content)
     }
 
     @Test

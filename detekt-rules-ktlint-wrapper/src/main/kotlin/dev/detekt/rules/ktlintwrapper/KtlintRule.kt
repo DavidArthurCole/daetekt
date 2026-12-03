@@ -45,23 +45,30 @@ internal abstract class KtlintRule(config: Config, description: String) : Rule(c
     private lateinit var positionByOffset: (offset: Int) -> Pair<Int, Int>
     private lateinit var root: KtFile
     private lateinit var originalFilePath: Path
+    private var correcting = false
 
     override fun visit(root: KtFile) {
-        val fileCopy = sharedFileCopy(root)
+        correcting = autoCorrect
+        val state = sharedFileState(root, editable = correcting)
 
-        this.root = fileCopy
+        this.root = state.copy
         originalFilePath = root.absolutePath()
-        positionByOffset = KtLintLineColCalculator.calculateLineColByOffset(fileCopy.text)
+        positionByOffset = state.positionByOffset
 
         wrapping.startTraversalOfAST { offset, _, errorMessage, canBeAutoCorrected ->
             emitFinding(offset, errorMessage, canBeAutoCorrected)
-            if (autoCorrect) AutocorrectDecision.ALLOW_AUTOCORRECT else AutocorrectDecision.NO_AUTOCORRECT
+            if (correcting) AutocorrectDecision.ALLOW_AUTOCORRECT else AutocorrectDecision.NO_AUTOCORRECT
         }
         wrapping.beforeFirstNode(computeEditorConfigProperties())
         this.root.node.visitASTNodes()
         wrapping.afterLastNode()
 
-        if (this.root.modificationStamp > 0) {
+        if (this.root === root) {
+            check(root.modificationStamp == state.copyStamp) {
+                "The ktlint rule ${ruleName.value} changed ${root.name} although auto correct is off for it. " +
+                    "Run with -Ddetekt.ktlintFileCopy=true to give ktlint rules a copy of each file."
+            }
+        } else if (this.root.modificationStamp > 0) {
             root.modifiedText = this.root.text
         }
     }
@@ -121,18 +128,30 @@ internal abstract class KtlintRule(config: Config, description: String) : Rule(c
     }
 
     private fun ASTNode.visitASTNodes() {
-        if (isNotDummyElement()) {
+        val visitBefore = isNotDummyElement()
+        if (visitBefore) {
             wrapping.beforeVisitChildNodes(this)
         }
-        getChildren(null).forEach {
-            it.visitASTNodes()
+        if (correcting) {
+            getChildren(null).forEach {
+                it.visitASTNodes()
+            }
+        } else {
+            var child = firstChildNode
+            while (child != null) {
+                val next = child.treeNext
+                child.visitASTNodes()
+                child = next
+            }
         }
-        if (isNotDummyElement()) {
+        val visitAfter = if (correcting) isNotDummyElement() else visitBefore
+        if (visitAfter) {
             wrapping.afterVisitChildNodes(this)
         }
     }
 
     private fun ASTNode.isNotDummyElement(): Boolean {
+        if (treeParent?.treeParent?.treeParent != null) return true
         val parent = this.psi?.parent
         return parent !is JavaDummyHolder && parent !is JavaDummyElement
     }

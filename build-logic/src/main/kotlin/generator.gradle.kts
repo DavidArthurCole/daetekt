@@ -25,6 +25,17 @@ project.plugins.withId("org.jetbrains.kotlin.jvm") {
         classpath = files(detektGeneratorClasspath)
         mainClass = "dev.detekt.generator.Main"
 
+        val generatorLauncher = javaLauncher
+        jvmArgumentProviders.add(
+            CommandLineArgumentProvider {
+                if (generatorLauncher.get().metadata.languageVersion.asInt() >= 23) {
+                    listOf("--sun-misc-unsafe-memory-access=allow")
+                } else {
+                    emptyList()
+                }
+            }
+        )
+
         doFirst {
             generatedDetektDir.get().deleteRecursively()
             configDir.get().toPath().createDirectories()

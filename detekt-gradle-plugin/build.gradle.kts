@@ -19,7 +19,7 @@ plugins {
     id("idea")
     id("com.gradle.plugin-publish") version "2.2.1"
     // We use this published version of the detekt plugin to self analyse this project.
-    id("dev.detekt") version "2.0.0-alpha.6"
+    id("dev.detekt") version "2.0.0-alpha.7"
     id("com.github.gmazzo.buildconfig") version "6.1.2"
 }
 
@@ -42,7 +42,7 @@ detekt {
 
 dokka {
     dokkaSourceSets.configureEach {
-        apiVersion = "2.0"
+        apiVersion = "2.3"
 
         externalDocumentationLinks {
             create("gradle") {
@@ -113,11 +113,11 @@ testing {
 
 kotlin {
     @OptIn(ExperimentalBuildToolsApi::class, ExperimentalKotlinGradlePluginApi::class)
-    compilerVersion = "2.4.21"
+    compilerVersion = "2.5.0"
 
     compilerOptions {
-        apiVersion = KotlinVersion.KOTLIN_2_0
-        languageVersion = KotlinVersion.KOTLIN_2_0
+        apiVersion = KotlinVersion.KOTLIN_2_5
+        languageVersion = KotlinVersion.KOTLIN_2_5
         freeCompilerArgs.add("-Xwarning-level=DEPRECATED_LANGUAGE_VERSION:disabled")
     }
 
@@ -170,7 +170,7 @@ dependencies {
     jacocoAgentRuntime("org.jacoco:org.jacoco.agent:${libs.versions.jacoco.get()}:runtime")
 
     // We use this published version of the detekt-rules-ktlint-wrapper to self analyse this project.
-    detektPlugins("dev.detekt:detekt-rules-ktlint-wrapper:2.0.0-alpha.6")
+    detektPlugins("dev.detekt:detekt-rules-ktlint-wrapper:2.0.0-alpha.7")
 }
 
 gradlePlugin {

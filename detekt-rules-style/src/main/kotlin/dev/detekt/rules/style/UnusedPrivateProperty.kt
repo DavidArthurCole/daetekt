@@ -17,7 +17,6 @@ import dev.detekt.psi.isExpect
 import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
@@ -26,8 +25,6 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.containingDeclaration
-import org.jetbrains.kotlin.analysis.api.types.symbol
-import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -40,9 +37,7 @@ import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtReferenceExpression
-import org.jetbrains.kotlin.psi.KtValueArgumentList
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
-import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.isPrivate
 import org.jetbrains.kotlin.psi.psiUtil.isPropertyParameter
@@ -88,11 +83,12 @@ class UnusedPrivateProperty(config: Config) :
         super.visit(root)
         val visitor = UnusedPrivatePropertyVisitor(allowedNames)
         root.accept(visitor)
+        visitor.resolveUsages(root)
         visitor.getUnusedReports().forEach { report(it) }
     }
 }
 
-@Suppress("unused")
+@Suppress("unused", "TooManyFunctions")
 private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : DetektVisitor() {
 
     private val topLevelProperties = hashSetOf<KtNamedDeclaration>()
@@ -102,6 +98,8 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
     private val usedClassProperties = hashSetOf<PsiElement>()
 
     private val usedConstructorParameters = hashSetOf<PsiElement>()
+
+    private val nameReferences = mutableListOf<KtNameReferenceExpression>()
 
     fun getUnusedReports(): List<Finding> {
         val propertiesReport = classProperties
@@ -165,24 +163,29 @@ private class UnusedPrivatePropertyVisitor(private val allowedNames: Regex) : De
 
     override fun visitReferenceExpression(expression: KtReferenceExpression) {
         super.visitReferenceExpression(expression)
+        if (expression is KtNameReferenceExpression) nameReferences += expression
+    }
 
+    fun resolveUsages(file: KtFile) {
+        val declared = (classProperties + topLevelProperties).mapTo(HashSet()) { it.nameAsSafeName.identifier }
+        if (declared.isEmpty()) return
+        file.importDirectives.forEach { directive ->
+            val alias = directive.aliasName
+            if (alias != null && directive.importedFqName?.shortName()?.asString() in declared) declared += alias
+        }
+        nameReferences.filter { it.getReferencedName() in declared }.forEach(::markUsed)
+    }
+
+    private fun markUsed(expression: KtNameReferenceExpression) {
         analyze(expression) {
             @OptIn(KaExperimentalApi::class)
-            val references = when (expression) {
-                is KtNameReferenceExpression -> listOfNotNull(expression.resolveSuccessfulSymbol())
-
-                is KtCallExpression -> expression.getChildrenOfType<KtValueArgumentList>()
-                    .flatMap { it.arguments }
-                    .mapNotNull { it.getArgumentExpression()?.expressionType?.symbol }
-
-                else -> return
-            }
+            val references = listOfNotNull(expression.resolveSuccessfulSymbol())
 
             // The analysis API sometimes fails to resolve a reference to a private property declared in an
             // `actual` class that has a same-named `expect` declaration in the same file (KMP). In that case
             // `resolveSuccessfulSymbol()` returns null and the property would be wrongly reported as unused, so fall back
             // to resolving by name against the declarations in the enclosing classes.
-            val fallback = if (references.isEmpty() && expression is KtNameReferenceExpression) {
+            val fallback = if (references.isEmpty()) {
                 expression.resolveToPropertyByName()
             } else {
                 emptyList()

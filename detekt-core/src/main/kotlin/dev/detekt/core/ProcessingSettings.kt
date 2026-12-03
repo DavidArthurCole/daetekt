@@ -3,9 +3,9 @@ package dev.detekt.core
 import dev.detekt.api.Config
 import dev.detekt.api.PropertiesAware
 import dev.detekt.api.SetupContext
+import dev.detekt.core.settings.AnalysisSessions
 import dev.detekt.core.settings.ClassloaderAware
 import dev.detekt.core.settings.EnvironmentAware
-import dev.detekt.core.settings.EnvironmentFacade
 import dev.detekt.core.settings.ExtensionFacade
 import dev.detekt.core.settings.LoggingAware
 import dev.detekt.core.settings.LoggingFacade
@@ -28,11 +28,11 @@ class ProcessingSettings private constructor(
     val spec: ProcessingSpec,
     override val config: Config,
     val monitor: PerformanceMonitor,
-    private val environmentAware: EnvironmentFacade,
+    private val sessions: AnalysisSessions,
 ) : AutoCloseable,
     LoggingAware by LoggingFacade(spec.loggingSpec),
     PropertiesAware by PropertiesFacade(),
-    EnvironmentAware by environmentAware,
+    EnvironmentAware by sessions.primary,
     ClassloaderAware by ExtensionFacade(spec.extensionsSpec.plugins),
     SetupContext {
 
@@ -49,13 +49,17 @@ class ProcessingSettings private constructor(
         spec,
         config,
         monitor,
-        EnvironmentFacade(spec.projectSpec, spec.compilerSpec, spec.loggingSpec),
+        AnalysisSessions(spec, monitor.profiler),
     )
 
+    internal fun openAnalysisSessions(count: Int): List<EnvironmentAware> = sessions.open(count)
+
     override fun close() {
-        closeQuietly(taskPool)
-        environmentAware.close()
-        closeLoaderIfNeeded()
+        monitor.profiler.stage("CloseSettings") {
+            closeQuietly(taskPool)
+            sessions.close()
+            closeLoaderIfNeeded()
+        }
     }
 }
 

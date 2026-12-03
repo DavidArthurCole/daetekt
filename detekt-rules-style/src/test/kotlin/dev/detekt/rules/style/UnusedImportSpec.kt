@@ -38,6 +38,35 @@ class UnusedImportSpec(val env: KotlinEnvironmentContainer) {
     }
 
     @Test
+    fun `does not report rem operators used as a percent sign`() {
+        val main =
+            """
+            import ops.Box
+            import ops.rem
+            import ops.remAssign
+
+            fun main() {
+                val box = Box(7)
+                println(box % 2)
+                box %= 3
+            }
+            """.trimIndent()
+        val additional =
+            """
+            package ops
+
+            class Box(var value: Int)
+
+            operator fun Box.rem(divisor: Int): Int = value % divisor
+
+            operator fun Box.remAssign(divisor: Int) {
+                value %= divisor
+            }
+            """.trimIndent()
+        assertThat(subject.lintWithContext(env, main, additional)).isEmpty()
+    }
+
+    @Test
     fun `does not report range operators`() {
         val main =
             """

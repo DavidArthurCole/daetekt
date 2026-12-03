@@ -1,6 +1,7 @@
 package dev.detekt.gradle
 
 import dev.detekt.gradle.invoke.AllRulesArgument
+import dev.detekt.gradle.invoke.AnalysisSessionsArgument
 import dev.detekt.gradle.invoke.ApiVersionArgument
 import dev.detekt.gradle.invoke.AutoCorrectArgument
 import dev.detekt.gradle.invoke.BasePathArgument
@@ -25,6 +26,7 @@ import dev.detekt.gradle.invoke.MultiPlatformEnabledArgument
 import dev.detekt.gradle.invoke.NoJdkArgument
 import dev.detekt.gradle.invoke.OptInArguments
 import dev.detekt.gradle.invoke.ParallelArgument
+import dev.detekt.gradle.invoke.ValidateClasspathArgument
 import dev.detekt.gradle.plugin.isWorkerApiEnabled
 import org.gradle.api.Incubating
 import org.gradle.api.file.ConfigurableFileCollection
@@ -97,6 +99,12 @@ abstract class DetektCreateBaselineTask @Inject constructor(
 
     @get:Internal
     abstract val parallel: Property<Boolean>
+
+    @get:Internal
+    abstract val analysisSessions: Property<Int>
+
+    @get:Internal
+    abstract val validateClasspath: Property<Boolean>
 
     @get:Input
     @get:Optional
@@ -171,6 +179,8 @@ abstract class DetektCreateBaselineTask @Inject constructor(
             ConfigArgument(config),
             DebugArgument(debug.get()),
             ParallelArgument(parallel.get()),
+            AnalysisSessionsArgument(analysisSessions.get()),
+            ValidateClasspathArgument(validateClasspath.get()),
             BuildUponDefaultConfigArgument(buildUponDefaultConfig.get()),
             AutoCorrectArgument(autoCorrect.get()),
             AllRulesArgument(allRules.get()),

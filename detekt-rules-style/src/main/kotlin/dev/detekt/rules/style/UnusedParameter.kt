@@ -70,7 +70,8 @@ class UnusedParameter(config: Config) :
         // file, including inside those same declarations.
         val declarations = ParameterDeclarationVisitor(allowedNames)
         root.accept(declarations)
-        val usages = ParameterUsageVisitor()
+        if (declarations.candidates.isEmpty()) return
+        val usages = ParameterUsageVisitor(declarations.candidates.mapTo(HashSet()) { it.nameAsSafeName.identifier })
         root.accept(usages)
 
         declarations.candidates
@@ -153,7 +154,7 @@ private class ParameterDeclarationVisitor(private val allowedNames: Regex) : Det
             isProtected()
 }
 
-private class ParameterUsageVisitor : DetektVisitor() {
+private class ParameterUsageVisitor(private val candidateNames: Set<String>) : DetektVisitor() {
 
     val usedParameters: MutableSet<PsiElement> = mutableSetOf()
 
@@ -163,6 +164,7 @@ private class ParameterUsageVisitor : DetektVisitor() {
         if (expression !is KtNameReferenceExpression) return
         // `foo(bar = 1)` names the callee's parameter, it does not read it.
         if (expression.parent is KtValueArgumentName) return
+        if (expression.getReferencedName() !in candidateNames) return
 
         analyze(expression) {
             @OptIn(KaExperimentalApi::class)

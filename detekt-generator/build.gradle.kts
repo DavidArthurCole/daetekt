@@ -12,6 +12,10 @@ application {
     mainClass = "dev.detekt.generator.Main"
 }
 
+shadow {
+    addShadowVariantIntoJavaComponent = false
+}
+
 val detektCli = configurations.dependencyScope("detektCli")
 val detektCliClasspath = configurations.resolvable("detektCliClasspath") { extendsFrom(detektCli) }
 val generatedDocumentation = configurations.dependencyScope("generatedDocumentation")

@@ -27,6 +27,18 @@ class SleepInsteadOfDelaySpec(private val env: KotlinEnvironmentContainer) {
     }
 
     @Test
+    fun `reports a sleep call made through an import alias`() {
+        val code = """
+            import java.lang.Thread.sleep as nap
+
+            suspend fun foo() {
+                nap(1000L)
+            }
+        """.trimIndent()
+        assertThat(subject.lintWithContext(env, code)).hasSize(1)
+    }
+
+    @Test
     @DisplayName("should report Thread.sleep() in suspend functions")
     fun reportThreadSleepInSuspendFunctions() {
         val code = """

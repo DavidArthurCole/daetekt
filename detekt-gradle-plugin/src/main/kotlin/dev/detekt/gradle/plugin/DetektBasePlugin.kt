@@ -20,6 +20,7 @@ import org.gradle.api.attributes.Usage
 import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.plugins.ReportingBasePlugin
 import org.gradle.api.reporting.ReportingExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinBasePlugin
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetContainer
 
@@ -44,6 +45,16 @@ class DetektBasePlugin : Plugin<Project> {
             baseline.convention(project.layout.projectDirectory.file("detekt-baseline.xml"))
             debug.convention(DEFAULT_DEBUG_VALUE)
             parallel.convention(DEFAULT_PARALLEL_VALUE)
+            analysisSessions.convention(
+                project.providers.gradleProperty(ANALYSIS_SESSIONS_PROPERTY)
+                    .map(::parseAnalysisSessions)
+                    .orElse(DEFAULT_ANALYSIS_SESSIONS_VALUE)
+            )
+            validateClasspath.convention(
+                project.providers.gradleProperty(VALIDATE_CLASSPATH_PROPERTY)
+                    .map(::parseValidateClasspath)
+                    .orElse(DEFAULT_VALIDATE_CLASSPATH_VALUE)
+            )
             allRules.convention(DEFAULT_ALL_RULES_VALUE)
             buildUponDefaultConfig.convention(DEFAULT_BUILD_UPON_DEFAULT_CONFIG_VALUE)
             disableDefaultRuleSets.convention(DEFAULT_DISABLE_RULESETS_VALUE)
@@ -60,6 +71,12 @@ class DetektBasePlugin : Plugin<Project> {
             extension.config.setFrom(project.files(defaultConfigFile))
         }
 
+        project.registerPluginsConfiguration(extension)
+        project.setTaskDefaults(extension)
+        project.registerSourceSetTasks(extension)
+    }
+
+    private fun Project.registerPluginsConfiguration(extension: DetektExtension) {
         project.configurations.register(CONFIGURATION_DETEKT_PLUGINS) { configuration ->
             configuration.setVisibleCompat(false)
             configuration.isTransitive = true
@@ -86,9 +103,6 @@ class DetektBasePlugin : Plugin<Project> {
                 )
             }
         }
-
-        project.setTaskDefaults(extension)
-        project.registerSourceSetTasks(extension)
     }
 
     private fun Project.setTaskDefaults(extension: DetektExtension) {
@@ -101,6 +115,7 @@ class DetektBasePlugin : Plugin<Project> {
             if (sourceSetListenerConfigured) return@withType
 
             project.extensions.findByType(KotlinSourceSetContainer::class.java)
+                ?.takeUnless { it is KotlinAndroidExtension }
                 ?.sourceSets
                 ?.configureEach { sourceSet ->
                     val taskName =
@@ -152,6 +167,8 @@ class DetektBasePlugin : Plugin<Project> {
         internal const val DETEKT_EXTENSION = "detekt"
         internal const val CONFIG_DIR_NAME = "config/detekt"
         internal const val CONFIG_FILE = "detekt.yml"
+        internal const val ANALYSIS_SESSIONS_PROPERTY = "detekt.analysisSessions"
+        internal const val VALIDATE_CLASSPATH_PROPERTY = "detekt.validateClasspath"
 
         private const val DEFAULT_SRC_DIR_JAVA = "src/main/java"
         private const val DEFAULT_TEST_SRC_DIR_JAVA = "src/test/java"
@@ -161,6 +178,8 @@ class DetektBasePlugin : Plugin<Project> {
         private const val DEFAULT_IGNORE_FAILURES = false
         private val DEFAULT_FAIL_ON_SEVERITY = FailOnSeverity.Error
         private const val DEFAULT_PARALLEL_VALUE = false
+        private const val DEFAULT_ANALYSIS_SESSIONS_VALUE = 1
+        private const val DEFAULT_VALIDATE_CLASSPATH_VALUE = true
         private const val DEFAULT_AUTO_CORRECT_VALUE = false
         private const val DEFAULT_DISABLE_RULESETS_VALUE = false
         private const val DEFAULT_ALL_RULES_VALUE = false
@@ -169,3 +188,19 @@ class DetektBasePlugin : Plugin<Project> {
 }
 
 internal const val CONFIGURATION_DETEKT_PLUGINS = "detektPlugins"
+
+internal fun parseValidateClasspath(value: String): Boolean {
+    val validate = value.trim().lowercase().toBooleanStrictOrNull()
+    require(validate != null) {
+        "${DetektBasePlugin.VALIDATE_CLASSPATH_PROPERTY} must be 'true' or 'false' but was '$value'."
+    }
+    return validate
+}
+
+internal fun parseAnalysisSessions(value: String): Int {
+    val count = value.trim().toIntOrNull()
+    require(count != null && count >= 1) {
+        "${DetektBasePlugin.ANALYSIS_SESSIONS_PROPERTY} must be a whole number of at least 1 but was '$value'."
+    }
+    return count
+}

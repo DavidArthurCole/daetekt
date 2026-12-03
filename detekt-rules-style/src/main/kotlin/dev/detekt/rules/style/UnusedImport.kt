@@ -9,7 +9,6 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
-import dev.detekt.psi.isPartOf
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
 import org.jetbrains.kotlin.analysis.api.session.analyze
@@ -55,6 +54,7 @@ class UnusedImport(config: Config) :
     private class UnusedImportVisitor(private val additionalOperatorSet: List<String>) : DetektVisitor() {
         private var currentPackage: FqName? = null
         private var imports: List<KtImportDirective>? = null
+        private var headerDepth = 0
         private val namedReferences = mutableSetOf<KtReferenceExpression>()
         private val staticReferences = mutableSetOf<KtReferenceExpression>()
         private val namedReferencesInKDoc = mutableSetOf<String>()
@@ -65,8 +65,14 @@ class UnusedImport(config: Config) :
         private val staticReferencesAsString: Set<String> by lazy {
             staticReferences.mapTo(mutableSetOf()) { it.text.trim('`') }
         }
+        private val importNames: Set<String> by lazy {
+            imports.orEmpty().flatMapTo(mutableSetOf()) { listOfNotNull(it.identifier(), it.aliasName) }
+        }
+        private val resolvedReferences: Map<KtReferenceExpression, Set<FqName>> by lazy {
+            namedReferences.filter { it.text.trim('`') in importNames }.associateWith { it.fqNamesOrEmpty() }
+        }
         private val fqNames: Set<FqName> by lazy {
-            namedReferences.flatMapTo(mutableSetOf()) { it.fqNamesOrEmpty() }
+            resolvedReferences.values.flatMapTo(mutableSetOf()) { it }
         }
 
         /**
@@ -76,8 +82,8 @@ class UnusedImport(config: Config) :
          */
         @Suppress("DocumentationOverPrivateProperty")
         private val unresolvedNamedReferencesAsString: Set<String> by lazy {
-            namedReferences.mapNotNullTo(mutableSetOf()) {
-                if (it.fqNamesOrEmpty().isEmpty()) it.text.trim('`') else null
+            resolvedReferences.entries.mapNotNullTo(mutableSetOf()) { (reference, names) ->
+                if (names.isEmpty()) reference.text.trim('`') else null
             }
         }
 
@@ -99,7 +105,15 @@ class UnusedImport(config: Config) :
 
         override fun visitPackageDirective(directive: KtPackageDirective) {
             currentPackage = directive.fqName
+            headerDepth++
             super.visitPackageDirective(directive)
+            headerDepth--
+        }
+
+        override fun visitImportDirective(importDirective: KtImportDirective) {
+            headerDepth++
+            super.visitImportDirective(importDirective)
+            headerDepth--
         }
 
         override fun visitImportList(importList: KtImportList) {
@@ -120,7 +134,7 @@ class UnusedImport(config: Config) :
 
         override fun visitReferenceExpression(expression: KtReferenceExpression) {
             expression
-                .takeIf { !it.isPartOf<KtImportDirective>() && !it.isPartOf<KtPackageDirective>() }
+                .takeIf { headerDepth == 0 }
                 ?.takeIf { it.children.isEmpty() }
                 ?.run {
                     if (this.isDotReceiver()) {
@@ -216,6 +230,7 @@ class UnusedImport(config: Config) :
                 "times",
                 "div",
                 "mod",
+                "rem",
                 "rangeTo",
                 "rangeUntil",
                 "contains",
@@ -227,6 +242,7 @@ class UnusedImport(config: Config) :
                 "timesAssign",
                 "divAssign",
                 "modAssign",
+                "remAssign",
                 "equals",
                 "compareTo",
                 "iterator",

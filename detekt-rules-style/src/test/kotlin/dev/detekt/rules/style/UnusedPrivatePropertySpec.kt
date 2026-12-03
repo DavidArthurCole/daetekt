@@ -329,6 +329,20 @@ class UnusedPrivatePropertySpec(val env: KotlinEnvironmentContainer) {
     inner class `top level properties` {
 
         @Test
+        fun `does not report a property used through an import alias`() {
+            val code = """
+                package aliased
+
+                import aliased.secret as renamed
+
+                private val secret = "used through the alias"
+
+                fun use() = println(renamed)
+            """.trimIndent()
+            assertThat(subject.lintWithContext(env, code)).isEmpty()
+        }
+
+        @Test
         fun `not report top level public properties`() {
             val code = """
                 val notUsedTopLevelVal = 1

@@ -522,6 +522,58 @@ internal class CliArgsSpec {
     }
 
     @Nested
+    inner class `analysis sessions` {
+        @Test
+        fun `one session by default`() {
+            val spec = parseArguments(emptyArray()).toSpec()
+
+            assertThat(spec.executionSpec.analysisSessions).isEqualTo(1)
+        }
+
+        @Test
+        fun `the given session count reaches the spec`() {
+            val spec = parseArguments(arrayOf("--analysis-sessions", "4")).toSpec()
+
+            assertThat(spec.executionSpec.analysisSessions).isEqualTo(4)
+        }
+
+        @Test
+        fun `fails for fewer than one session`() {
+            assertThatExceptionOfType(HandledArgumentViolation::class.java)
+                .isThrownBy { parseArguments(arrayOf("--analysis-sessions", "0")) }
+                .withMessage("Value passed to --analysis-sessions must be at least 1.")
+        }
+
+        @Test
+        fun `no profile is written by default`() {
+            val spec = parseArguments(emptyArray()).toSpec()
+
+            assertThat(spec.executionSpec.profileOutput).isNull()
+        }
+
+        @Test
+        fun `the given profile path reaches the spec`() {
+            val spec = parseArguments(arrayOf("--profile", "build/profile.md")).toSpec()
+
+            assertThat(spec.executionSpec.profileOutput).isEqualTo(Path("build/profile.md"))
+        }
+
+        @Test
+        fun `the classpath is validated by default`() {
+            val spec = parseArguments(emptyArray()).toSpec()
+
+            assertThat(spec.executionSpec.validateClasspath).isTrue()
+        }
+
+        @Test
+        fun `the skip flag turns classpath validation off`() {
+            val spec = parseArguments(arrayOf("--skip-classpath-validation")).toSpec()
+
+            assertThat(spec.executionSpec.validateClasspath).isFalse()
+        }
+    }
+
+    @Nested
     inner class ArgumentFiles {
         @Test
         fun `parses argument file`(@TempDir tempDir: Path) {

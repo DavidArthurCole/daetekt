@@ -87,7 +87,9 @@ private fun RuleSet.getRules(
         }
 
 private fun generateDefaultUrl(ruleSetId: RuleSetId, ruleName: RuleName) =
-    URI("https://detekt.dev/docs/${whichDetekt()}/rules/${ruleSetId.value.lowercase()}#${ruleName.value.lowercase()}")
+    URI("https://detekt.dev/docs/${docsVersion()}/rules/${ruleSetId.value.lowercase()}#${ruleName.value.lowercase()}")
+
+internal fun docsVersion(): String = whichDetekt().let { version -> if ("-dae" in version) "next" else version }
 
 private val externalFirstPartyRuleSets = setOf(
     "ktlint",

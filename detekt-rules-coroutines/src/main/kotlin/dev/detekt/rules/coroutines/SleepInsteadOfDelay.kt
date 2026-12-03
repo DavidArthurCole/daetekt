@@ -24,7 +24,9 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtExperimentalApi
 import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtValueArgument
@@ -60,17 +62,27 @@ class SleepInsteadOfDelay(config: Config) :
     ),
     RequiresAnalysisApi {
 
+    private var sleepNames: Set<String> = setOf(SLEEP)
+
+    override fun visit(root: KtFile) {
+        sleepNames = root.importDirectives
+            .filter { it.importedFqName?.shortName()?.asString() == SLEEP }
+            .mapNotNullTo(mutableSetOf(SLEEP)) { it.aliasName }
+        super.visit(root)
+    }
+
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        checkAndReport(expression)
+        checkAndReport(expression, expression.calleeExpression)
     }
 
     override fun visitCallableReferenceExpression(expression: KtCallableReferenceExpression) {
         super.visitCallableReferenceExpression(expression)
-        checkAndReport(expression)
+        checkAndReport(expression, expression.callableReference)
     }
 
-    private fun checkAndReport(expression: KtExpression) {
+    private fun checkAndReport(expression: KtExpression, callee: KtExpression?) {
+        if (callee is KtNameReferenceExpression && callee.getReferencedName() !in sleepNames) return
         analyze(expression) {
             if (expression.isThreadSleepFunction() && shouldReport(expression)) {
                 report(Finding(Entity.from(expression), SUSPEND_FUN_MESSAGE))
@@ -160,6 +172,7 @@ class SleepInsteadOfDelay(config: Config) :
     }
 
     companion object {
+        private const val SLEEP = "sleep"
         private const val SUSPEND_FUN_MESSAGE =
             "This use of Thread.sleep() inside a suspend function should be replaced by delay()."
     }

@@ -17,6 +17,7 @@ import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.validate
 import com.github.ajalt.clikt.parameters.types.enum
+import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
 import dev.detekt.tooling.api.spec.RulesSpec
 import dev.detekt.tooling.api.spec.RulesSpec.FailurePolicy.FailOnSeverity
@@ -124,6 +125,29 @@ class CliArgs : CoreCliktCommand(name = "detekt") {
         help = "Enables parallel compilation and analysis of source files. " +
             "Do some benchmarks first before enabling this flag. " +
             "Heuristics show performance benefits starting from 2000 lines of Kotlin code.",
+    ).flag()
+
+    val analysisSessions: Int by option(
+        "--analysis-sessions",
+        help = "Number of independent analysis sessions used in 'full' analysis mode, each on its own thread. " +
+            "Every session loads the sources and the classpath again, so memory grows with this value. " +
+            "Ignored in 'light' analysis mode and with --auto-correct.",
+    )
+        .int()
+        .default(1)
+        .validate { if (it < 1) fail("Value passed to --analysis-sessions must be at least 1.") }
+
+    val profile: Path? by option(
+        "--profile",
+        help = "Writes a timing profile of this run to the given file: phases, sessions, files, rules, " +
+            "garbage collection and sampled stacks.",
+    ).path()
+
+    val skipClasspathValidation: Boolean by option(
+        "--skip-classpath-validation",
+        help = "Skips the check for compiler errors that 'full' analysis mode runs before the rules. " +
+            "Saves time when the sources are known to compile against the given classpath. " +
+            "With this flag a broken classpath is not reported and rules can miss findings without a warning.",
     ).flag()
 
     val baseline: Path? by option(

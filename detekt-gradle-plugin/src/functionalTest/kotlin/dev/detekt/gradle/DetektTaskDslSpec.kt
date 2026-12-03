@@ -29,6 +29,11 @@ class DetektTaskDslSpec {
         }
 
         @Test
+        fun `passes no analysis session count`() {
+            assertThat(result.output).doesNotContain("--analysis-sessions")
+        }
+
+        @Test
         fun `enables checkstyle report to default location`() {
             val checkstyleReportFile = gradleRunner.projectFile("build/reports/detekt/detekt.xml")
             assertThat(result.output).contains("--report checkstyle:$checkstyleReportFile")
@@ -387,6 +392,8 @@ class DetektTaskDslSpec {
             detekt {
                 debug = true
                 parallel = true
+                analysisSessions = 4
+                validateClasspath = false
                 disableDefaultRuleSets = true
                 allRules = true
                 autoCorrect = true
@@ -401,6 +408,16 @@ class DetektTaskDslSpec {
         @Test
         fun `enables debug mode`() {
             assertThat(result.output).contains("--debug")
+        }
+
+        @Test
+        fun `passes the analysis session count`() {
+            assertThat(result.output).contains("--analysis-sessions 4")
+        }
+
+        @Test
+        fun `skips classpath validation`() {
+            assertThat(result.output).contains("--skip-classpath-validation")
         }
 
         @Test

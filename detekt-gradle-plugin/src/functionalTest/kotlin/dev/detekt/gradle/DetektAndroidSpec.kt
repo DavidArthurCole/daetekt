@@ -140,9 +140,11 @@ class DetektAndroidSpec {
         @Test
         @DisplayName("Task :app:detektMain was not registered")
         fun appDetektMain() {
-            gradleRunner.runTasksAndCheckResult(":app:detektMain") { result ->
-                assertThat(result.output)
-                    .contains("Abbreviated task name 'detektMain' matched 'detektMainSourceSet'")
+            gradleRunner.runTasksAndExpectFailure(":app:detektMain") { result ->
+                assertThat(result.output).contains(
+                    "Cannot locate tasks that match ':app:detektMain' " +
+                        "as task 'detektMain' not found in project ':app'."
+                )
             }
         }
 
@@ -150,8 +152,10 @@ class DetektAndroidSpec {
         @DisplayName("Task :app:detektTest was not registered")
         fun appDetektTest() {
             gradleRunner.runTasksAndExpectFailure(":app:detektTest") { result ->
-                assertThat(result.output)
-                    .contains("Cannot locate tasks that match ':app:detektTest' as task 'detektTest' is ambiguous")
+                assertThat(result.output).contains(
+                    "Cannot locate tasks that match ':app:detektTest' " +
+                        "as task 'detektTest' not found in project ':app'."
+                )
             }
         }
     }
@@ -590,14 +594,11 @@ class DetektAndroidSpec {
                     APP_PLUGIN_BLOCK,
                     ANDROID_BLOCK,
                     """
-                        kotlin {
-                            sourceSets {
-                                debug {
-                                    val generatedDir = project.layout.buildDirectory.dir("generated/debug")
-                                    generatedKotlin.srcDir(generatedDir)
-                                }
+                        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
+                            .matching { it.name == "compileDebugKotlin" }
+                            .configureEach {
+                                source(project.layout.buildDirectory.dir("generated/debug"))
                             }
-                        }
                     """.trimIndent(),
                 ),
                 srcDirs = listOf("src/main/java"),
@@ -648,14 +649,11 @@ class DetektAndroidSpec {
                     APP_PLUGIN_BLOCK,
                     ANDROID_BLOCK,
                     """
-                        kotlin {
-                            sourceSets {
-                                debug {
-                                    val generatedDir = project.layout.buildDirectory.dir("generated/debug")
-                                    generatedKotlin.srcDir(generatedDir)
-                                }
+                        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
+                            .matching { it.name == "compileDebugKotlin" }
+                            .configureEach {
+                                source(project.layout.buildDirectory.dir("generated/debug"))
                             }
-                        }
                         
                         tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
                             source(project.layout.buildDirectory.dir("generated/debug"))

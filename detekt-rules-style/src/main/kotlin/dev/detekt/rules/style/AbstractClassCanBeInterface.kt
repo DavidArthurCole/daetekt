@@ -199,7 +199,8 @@ class AbstractClassCanBeInterface(config: Config) :
         (klass.symbol as? KaClassSymbol)
             ?.superTypes
             ?.any {
-                it.classId != KaStandardTypeClassIds.ANY && (it.symbol as? KaClassSymbol)?.classKind == KaClassKind.CLASS
+                it.classId != KaStandardTypeClassIds.ANY &&
+                    (it.symbol as? KaClassSymbol)?.classKind == KaClassKind.CLASS
             } == true
 
     /**

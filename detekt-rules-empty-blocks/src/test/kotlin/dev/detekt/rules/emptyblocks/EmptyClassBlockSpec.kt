@@ -92,5 +92,5 @@ class EmptyClassBlockSpec {
 private val companionBlocksAndExtensionsEnabled = LanguageVersionSettingsImpl(
     languageVersion = LanguageVersionSettingsImpl.DEFAULT.languageVersion,
     apiVersion = LanguageVersionSettingsImpl.DEFAULT.apiVersion,
-    specificFeatures = mapOf(LanguageFeature.CompanionBlocksAndExtensions to LanguageFeature.State.ENABLED),
+    specificFeatures = mapOf(LanguageFeature.CompanionBlocks to LanguageFeature.State.ENABLED),
 )

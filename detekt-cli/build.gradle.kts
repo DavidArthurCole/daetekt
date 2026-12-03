@@ -54,14 +54,6 @@ shadow {
     addShadowVariantIntoJavaComponent = false
 }
 
-publishing {
-    publications.withType<MavenPublication>().configureEach {
-        if (name == "maven") {
-            artifact(tasks.shadowJar)
-        }
-    }
-}
-
 tasks {
     shadowJar {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
@@ -80,7 +72,7 @@ tasks {
     distZip { enabled = false }
     distTar { enabled = false }
 
-    test {
+    withType<Test>().configureEach {
         dependsOn(shadowJar)
 
         val detektJarPath = shadowJar.map { it.archiveFile.get().asFile.absolutePath }

@@ -1,13 +1,13 @@
 package dev.detekt.metrics
 
 import com.intellij.lang.ASTNode
+import com.intellij.openapi.editor.Document
 import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.impl.source.tree.LeafElement
 import com.intellij.psi.impl.source.tree.PsiCommentImpl
 import com.intellij.psi.impl.source.tree.PsiWhiteSpaceImpl
-import org.jetbrains.kotlin.diagnostics.DiagnosticUtils
 import org.jetbrains.kotlin.kdoc.psi.api.KDoc
 import org.jetbrains.kotlin.kdoc.psi.api.KDocElement
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocElementImpl
@@ -35,13 +35,27 @@ fun ASTNode.tokenSequence(skipTreesOf: Set<Class<out PsiElement>>): Sequence<AST
         } while (queue.isNotEmpty())
     }
 
-fun KtElement.linesOfCode(inFile: KtFile = this.containingKtFile): Int =
-    node.tokenSequence(comments)
-        .map { it.line(inFile) }
-        .distinct()
-        .count()
+fun KtElement.linesOfCode(inFile: KtFile = this.containingKtFile): Int {
+    val document = inFile.viewProvider.document?.takeIf { it.textLength > 0 }
+    val lines = HashSet<Int>()
+    collectLines(node, document, lines)
+    return lines.size
+}
 
-fun ASTNode.line(inFile: KtFile): Int = DiagnosticUtils.getLineAndColumnInPsiFile(inFile, this.textRange).line
+private fun collectLines(node: ASTNode, document: Document?, lines: MutableSet<Int>) {
+    if (node.psi::class.java in comments) return
+    if (node is LeafElement) lines += document?.getLineNumber(node.startOffset)?.plus(1) ?: -1
+    var child = node.firstChildNode
+    while (child != null) {
+        collectLines(child, document, lines)
+        child = child.treeNext
+    }
+}
+
+fun ASTNode.line(inFile: KtFile): Int {
+    val document = inFile.viewProvider.document
+    return if (document == null || document.textLength == 0) -1 else document.getLineNumber(startOffset) + 1
+}
 
 private val comments: Set<Class<out PsiElement>> = setOf(
     PsiWhiteSpace::class.java,

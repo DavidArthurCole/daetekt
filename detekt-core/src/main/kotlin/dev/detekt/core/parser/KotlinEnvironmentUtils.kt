@@ -18,8 +18,14 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
 import org.jetbrains.kotlin.config.MessageCollectorAccess
 import java.io.File
+import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.FileVisitOption
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * Creates a compiler configuration for the kotlin compiler with all known sources and classpath jars.
@@ -36,18 +42,9 @@ fun createCompilerConfiguration(
     freeCompilerArgs: List<String>,
     printStream: PrintStream,
 ): CompilerConfiguration {
-    val javaFiles = pathsToAnalyze.flatMap { path ->
-        path.toFile().walk()
-            .filter { it.isFile && it.extension.equals("java", true) }
-            .toList()
-    }
-    val kotlinFiles = pathsToAnalyze.flatMap { path ->
-        path.toFile().walk()
-            .filter { it.isFile }
-            .filter { it.extension.equals("kt", true) || it.extension.equals("kts", true) }
-            .map { it.absolutePath }
-            .toList()
-    }
+    val javaFiles = mutableListOf<File>()
+    val kotlinFiles = mutableListOf<String>()
+    pathsToAnalyze.forEach { path -> collectSources(path, javaFiles, kotlinFiles) }
 
     val classpathFiles = classpath.map(Path::toFile)
 
@@ -92,4 +89,25 @@ fun createCompilerConfiguration(
 
         configureJdkClasspathRoots()
     }
+}
+
+private fun collectSources(root: Path, javaFiles: MutableList<File>, kotlinFiles: MutableList<String>) {
+    val visitor = object : SimpleFileVisitor<Path>() {
+        override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+            if (attributes.isRegularFile) {
+                val name = file.fileName?.toString().orEmpty()
+                when (name.substringAfterLast('.', "").lowercase()) {
+                    "java" -> javaFiles += file.toFile()
+                    "kt", "kts" -> kotlinFiles += file.toFile().absolutePath
+                }
+            }
+            return FileVisitResult.CONTINUE
+        }
+
+        override fun visitFileFailed(file: Path, error: IOException): FileVisitResult = FileVisitResult.CONTINUE
+
+        override fun postVisitDirectory(directory: Path, error: IOException?): FileVisitResult =
+            FileVisitResult.CONTINUE
+    }
+    Files.walkFileTree(root, setOf(FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, visitor)
 }

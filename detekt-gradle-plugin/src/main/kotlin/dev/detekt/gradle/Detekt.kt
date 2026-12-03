@@ -4,7 +4,9 @@ import dev.detekt.detekt_gradle_plugin.BuildConfig
 import dev.detekt.gradle.extensions.DetektReportType
 import dev.detekt.gradle.extensions.DetektReports
 import dev.detekt.gradle.extensions.FailOnSeverity
+import dev.detekt.gradle.internal.ProfileRuns
 import dev.detekt.gradle.invoke.AllRulesArgument
+import dev.detekt.gradle.invoke.AnalysisSessionsArgument
 import dev.detekt.gradle.invoke.ApiVersionArgument
 import dev.detekt.gradle.invoke.AutoCorrectArgument
 import dev.detekt.gradle.invoke.BasePathArgument
@@ -31,6 +33,7 @@ import dev.detekt.gradle.invoke.MultiPlatformEnabledArgument
 import dev.detekt.gradle.invoke.NoJdkArgument
 import dev.detekt.gradle.invoke.OptInArguments
 import dev.detekt.gradle.invoke.ParallelArgument
+import dev.detekt.gradle.invoke.ValidateClasspathArgument
 import dev.detekt.gradle.plugin.isWorkerApiEnabled
 import org.gradle.api.Action
 import org.gradle.api.Incubating
@@ -128,6 +131,12 @@ abstract class Detekt @Inject constructor(
     @get:Internal
     abstract val parallel: Property<Boolean>
 
+    @get:Internal
+    abstract val analysisSessions: Property<Int>
+
+    @get:Internal
+    abstract val validateClasspath: Property<Boolean>
+
     @get:Input
     abstract val disableDefaultRuleSets: Property<Boolean>
 
@@ -186,8 +195,13 @@ abstract class Detekt @Inject constructor(
     @get:Optional
     internal abstract val explicitApi: Property<String>
 
+    private val profileProperty = project.providers.gradleProperty(ProfileRuns.PROFILE_PROPERTY)
+
     init {
         group = LifecycleBasePlugin.VERIFICATION_GROUP
+        val profile = profileProperty
+        outputs.upToDateWhen { !ProfileRuns.isRequested(profile.orNull) }
+        outputs.doNotCacheIf("detekt.profile is set") { ProfileRuns.isRequested(profile.orNull) }
     }
 
     @get:Internal
@@ -207,6 +221,8 @@ abstract class Detekt @Inject constructor(
             DefaultReportArgument(reports.markdown),
             DebugArgument(debug.get()),
             ParallelArgument(parallel.get()),
+            AnalysisSessionsArgument(analysisSessions.get()),
+            ValidateClasspathArgument(validateClasspath.get()),
             BuildUponDefaultConfigArgument(buildUponDefaultConfig.get()),
             AllRulesArgument(allRules.get()),
             AutoCorrectArgument(autoCorrect.get()),
@@ -239,6 +255,21 @@ abstract class Detekt @Inject constructor(
     @TaskAction
     fun check() {
         if (debug.get()) printCliCommand()
+        val profileDirectory = projectLayout.buildDirectory.dir("reports/detekt/profile").get().asFile
+        val profileRuns = ProfileRuns.parse(profileProperty.orNull, profileDirectory, name)
+        if (profileRuns != null) {
+            val invoker = DetektInvoker.create(isDryRun = isDryRun.orNull.toBoolean())
+            val classpath = detektClasspath.plus(pluginClasspath).files
+            try {
+                profileRuns.execute(arguments, ignoreFailures.get()) { runArguments, ignore ->
+                    invoker.invokeCli(runArguments, classpath, name, ignore)
+                }
+            } finally {
+                profileRuns.console.forEach { logger.lifecycle(it) }
+                logger.lifecycle("detekt profile summary: ${profileRuns.summary.toURI()}")
+            }
+            return
+        }
         if (providers.isWorkerApiEnabled()) {
             logger.info("Executing $name using Worker API")
             val workQueue = workerExecutor.processIsolation()

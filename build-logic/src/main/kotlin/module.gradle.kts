@@ -24,6 +24,20 @@ tasks.withType<Test>().configureEach {
 
     maxHeapSize = "3g"
 
+    val testLauncher = javaLauncher
+
+    @Suppress("MagicNumber")
+    val unsafeMemoryAccessFlagSince = 23
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            if (testLauncher.get().metadata.languageVersion.asInt() >= unsafeMemoryAccessFlagSince) {
+                listOf("--sun-misc-unsafe-memory-access=allow")
+            } else {
+                emptyList()
+            }
+        }
+    )
+
     testLogging {
         // set options for log level LIFECYCLE
         events = setOf(

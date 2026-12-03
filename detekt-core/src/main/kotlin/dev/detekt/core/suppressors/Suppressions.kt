@@ -17,18 +17,20 @@ private val FORBIDDEN_SUPPRESS_NAME = RuleName("ForbiddenSuppress")
  * If this element cannot have annotations, the first annotative parent is searched.
  */
 fun KtElement.isSuppressedBy(id: String, aliases: Set<String>, ruleSetId: RuleSetId? = null): Boolean {
+    val suppressions = allAnnotationEntries()
+        .filter { it.typeReference?.text in suppressionAnnotations }
+        .flatMap { it.valueArguments }
+        .mapNotNull { it.getArgumentExpression()?.text }
+        .toList()
+    if (suppressions.isEmpty() || isForbiddenSuppressById(id)) return false
+
     val acceptedSuppressionIds = mutableSetOf(id, "ALL", "all", "All")
     if (ruleSetId != null) {
         acceptedSuppressionIds.addAll(listOf(ruleSetId.value, "$ruleSetId.$id", "$ruleSetId:$id"))
     }
     acceptedSuppressionIds.addAll(aliases)
 
-    if (isForbiddenSuppressById(id)) return false
-
-    return allAnnotationEntries()
-        .filter { it.typeReference?.text in suppressionAnnotations }
-        .flatMap { it.valueArguments }
-        .mapNotNull { it.getArgumentExpression()?.text }
+    return suppressions
         .map { it.replace(detektSuppressionPrefixRegex, "") }
         .map { it.replace(QUOTES, "") }
         .any { it in acceptedSuppressionIds }

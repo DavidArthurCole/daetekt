@@ -2,6 +2,7 @@ package dev.detekt.gradle.internal
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -36,6 +37,34 @@ class ClassLoaderCacheSpec {
         val secondClassLoader = cache.getOrCreate(setOf(File("d/e/f"), File("a/b/c")))
 
         assertThat(firstClassLoader).isSameAs(secondClassLoader)
+    }
+
+    @Test
+    fun `a new classloader is returned when a file changes at the same path`(@TempDir dir: File) {
+        val jar = dir.resolve("plugin.jar")
+        jar.writeText("first")
+        val cache = DefaultClassLoaderCache()
+        val firstClassLoader = cache.getOrCreate(setOf(jar))
+
+        jar.writeText("second build")
+        val secondClassLoader = cache.getOrCreate(setOf(jar))
+
+        assertThat(secondClassLoader).isNotSameAs(firstClassLoader)
+        assertThat(cache.getOrCreate(setOf(jar))).isSameAs(secondClassLoader)
+    }
+
+    @Test
+    fun `a new classloader is returned when a file inside a directory entry changes`(@TempDir dir: File) {
+        val classes = dir.resolve("classes").apply { mkdirs() }
+        val entry = classes.resolve("Rule.class").apply { writeText("first") }
+        val cache = DefaultClassLoaderCache()
+        val firstClassLoader = cache.getOrCreate(setOf(classes))
+
+        entry.writeText("second build")
+        val secondClassLoader = cache.getOrCreate(setOf(classes))
+
+        assertThat(secondClassLoader).isNotSameAs(firstClassLoader)
+        assertThat(cache.getOrCreate(setOf(classes))).isSameAs(secondClassLoader)
     }
 
     @Test

@@ -2,6 +2,8 @@ package dev.detekt.core.settings
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileSystem
 import com.intellij.openapi.vfs.impl.ZipHandler
 import com.intellij.openapi.vfs.impl.jar.CoreJarFileSystem
 import com.intellij.pom.PomModel
@@ -15,6 +17,7 @@ import org.jetbrains.kotlin.CoreEnvironmentDeprecation
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaSourceModule
 import org.jetbrains.kotlin.analysis.api.standalone.buildStandaloneAnalysisAPISession
+import org.jetbrains.kotlin.analysis.project.structure.builder.KtLibraryModuleBuilder
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSdkModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
@@ -31,24 +34,21 @@ import org.jetbrains.kotlin.config.jvmTarget
 import org.jetbrains.kotlin.config.languageVersionSettings
 import org.jetbrains.kotlin.platform.jvm.JvmPlatforms
 import org.jetbrains.kotlin.psi.KtFile
+import java.io.File
 import java.io.OutputStream
 import java.io.PrintStream
-import kotlin.io.path.Path
 
 interface EnvironmentAware {
     val languageVersionSettings: LanguageVersionSettings
     val ktFiles: List<KtFile>
 }
 
-internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: CompilerSpec, loggingSpec: LoggingSpec) :
-    AutoCloseable,
-    EnvironmentAware {
-
-    private val printStream = if (loggingSpec.debug) loggingSpec.errorChannel.asPrintStream() else NullPrintStream
-
-    private var sourceModule: KaSourceModule
-
-    private val configuration: CompilerConfiguration = createCompilerConfiguration(
+internal fun compilerConfiguration(
+    projectSpec: ProjectSpec,
+    compilerSpec: CompilerSpec,
+    loggingSpec: LoggingSpec,
+): CompilerConfiguration =
+    createCompilerConfiguration(
         projectSpec.inputPaths.toList(),
         compilerSpec.classpath,
         compilerSpec.apiVersion,
@@ -56,8 +56,18 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
         compilerSpec.jvmTarget,
         compilerSpec.jdkHome,
         compilerSpec.freeCompilerArgs,
-        printStream,
+        if (loggingSpec.debug) loggingSpec.errorChannel.asPrintStream() else NullPrintStream,
     )
+
+internal class EnvironmentFacade(
+    private val configuration: CompilerConfiguration,
+    contents: SourceContents = SourceContents(),
+    stubs: SourceStubs? = null,
+    onApplicationReady: () -> Unit = {},
+) : AutoCloseable,
+    EnvironmentAware {
+
+    private var sourceModule: KaSourceModule
 
     private val disposable: Disposable = Disposer.newDisposable()
 
@@ -70,6 +80,7 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
 
     init {
         buildStandaloneAnalysisAPISession(disposable) {
+            onApplicationReady()
             // Required for autocorrect support
             registerProjectService(TreeAspect::class.java)
             registerProjectService(PomModel::class.java, DetektPomModel(project))
@@ -78,6 +89,7 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
                 val targetPlatform =
                     JvmPlatforms.jvmPlatformByTargetVersion(configuration.jvmTarget ?: JvmTarget.DEFAULT)
                 platform = targetPlatform
+                val localFileSystem: VirtualFileSystem = coreApplicationEnvironment.localFileSystem
 
                 val jdk = configuration.jdkHome?.let { jdkHome ->
                     buildKtSdkModule {
@@ -91,19 +103,23 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
                     ?.let { paths ->
                         buildKtLibraryModule {
                             platform = targetPlatform
-                            paths.forEach { addBinaryRoot(Path(it)) }
+                            addRoots(paths.map(::File), localFileSystem, contents)
                             libraryName = "friendDependencies"
                         }
                     }
 
                 val dependencies = buildKtLibraryModule {
                     platform = targetPlatform
-                    addBinaryRoots(configuration.jvmClasspathRoots.map { it.toPath() })
+                    addRoots(configuration.jvmClasspathRoots, localFileSystem, contents)
                     libraryName = "regularDependencies"
                 }
 
+                val sourceFiles: List<VirtualFile> = configuration.kotlinSourceRoots.map { root ->
+                    SourceVirtualFile(File(root.path), localFileSystem, contents)
+                }
+
                 sourceModule = buildKtSourceModule {
-                    addSourceRoots(configuration.kotlinSourceRoots.map { Path(it.path) })
+                    addSourceVirtualFiles(sourceFiles)
                     platform = targetPlatform
                     moduleName = "source"
 
@@ -117,16 +133,31 @@ internal class EnvironmentFacade(projectSpec: ProjectSpec, compilerSpec: Compile
 
                     languageVersionSettings = configuration.languageVersionSettings
                 }
+                stubs?.install(ktFiles)
 
                 addModule(sourceModule)
             }
         }
     }
 
-    override fun close() {
+    fun dispose() {
         Disposer.dispose(disposable)
+    }
+
+    override fun close() {
+        dispose()
         clearJarCaches()
     }
+}
+
+private fun KtLibraryModuleBuilder.addRoots(
+    roots: List<File>,
+    fileSystem: VirtualFileSystem,
+    contents: SourceContents,
+) {
+    val (directories, archives) = roots.partition(contents::isDirectory)
+    addBinaryRoots(archives.map { it.toPath() })
+    addBinaryVirtualFiles(directories.map { contents.classDirectory(it, fileSystem) })
 }
 
 @OptIn(CoreEnvironmentDeprecation::class)

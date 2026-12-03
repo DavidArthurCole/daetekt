@@ -35,23 +35,26 @@ class ShouldAnalyzeFileSpec {
     private val basePath = resourceAsPath("cases")
     private val file = compileForTest(basePath.resolve("Default.kt"))
 
+    private fun analyzes(config: Config): Boolean =
+        config.pathFilters()?.isIgnored(file.pathRelativeTo(basePath)) != true
+
     @Test
     fun `analyzes file with an empty config`() {
         val config = Config.empty
-        assertThat(config.shouldAnalyzeFile(file, basePath)).isTrue()
+        assertThat(analyzes(config)).isTrue()
     }
 
     @Test
     @DisplayName("should not analyze file with **/*.kt excludes")
     fun ignoreExcludedKt() {
         val config = TestConfig(Config.EXCLUDES_KEY to listOf("**/*.kt"))
-        assertThat(config.shouldAnalyzeFile(file, basePath)).isFalse()
+        assertThat(analyzes(config)).isFalse()
     }
 
     @Test
     fun `Only check relative path`() {
         val config = TestConfig(Config.EXCLUDES_KEY to listOf("**/cases/*.kt"))
-        assertThat(config.shouldAnalyzeFile(file, basePath)).isTrue()
+        assertThat(analyzes(config)).isTrue()
     }
 
     @Test
@@ -60,6 +63,6 @@ class ShouldAnalyzeFileSpec {
             Config.EXCLUDES_KEY to listOf("**/*.kt"),
             Config.INCLUDES_KEY to listOf("**/*.kt"),
         )
-        assertThat(config.shouldAnalyzeFile(file, basePath)).isFalse()
+        assertThat(analyzes(config)).isFalse()
     }
 }

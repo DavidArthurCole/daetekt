@@ -31,6 +31,10 @@ interface DetektExtension {
 
     val parallel: Property<Boolean>
 
+    val analysisSessions: Property<Int>
+
+    val validateClasspath: Property<Boolean>
+
     val allRules: Property<Boolean>
 
     val buildUponDefaultConfig: Property<Boolean>

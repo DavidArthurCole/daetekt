@@ -13,6 +13,9 @@ private const val ANALYSIS_MODE = "--analysis-mode"
 private const val CONFIG_PARAMETER = "--config"
 private const val BASELINE_PARAMETER = "--baseline"
 private const val PARALLEL_PARAMETER = "--parallel"
+private const val ANALYSIS_SESSIONS_PARAMETER = "--analysis-sessions"
+private const val PROFILE_PARAMETER = "--profile"
+private const val SKIP_CLASSPATH_VALIDATION_PARAMETER = "--skip-classpath-validation"
 private const val DISABLE_DEFAULT_RULESETS_PARAMETER = "--disable-default-rulesets"
 private const val BUILD_UPON_DEFAULT_CONFIG_PARAMETER = "--build-upon-default-config"
 private const val AUTO_CORRECT_PARAMETER = "--auto-correct"
@@ -153,6 +156,25 @@ internal sealed class BoolCliArgument(open val value: Boolean, val configSwitch:
 internal data class DebugArgument(override val value: Boolean) : BoolCliArgument(value, DEBUG_PARAMETER)
 
 internal data class ParallelArgument(override val value: Boolean) : BoolCliArgument(value, PARALLEL_PARAMETER)
+
+internal data class AnalysisSessionsArgument(val count: Int) : CliArgument {
+    override fun toArgument(): List<String> {
+        require(count >= 1) { "analysisSessions must be at least 1 but was $count." }
+        return if (count > 1) listOf(ANALYSIS_SESSIONS_PARAMETER, count.toString()) else emptyList()
+    }
+}
+
+internal data class ValidateClasspathArgument(val validate: Boolean) :
+    BoolCliArgument(!validate, SKIP_CLASSPATH_VALIDATION_PARAMETER)
+
+internal class ProfileRun(val sessions: Int?, val output: File) {
+    fun applyTo(arguments: List<String>): List<String> {
+        val index = if (sessions == null) -1 else arguments.indexOf(ANALYSIS_SESSIONS_PARAMETER)
+        val kept = arguments.filterIndexed { position, _ -> index < 0 || (position != index && position != index + 1) }
+        val sessionArguments = sessions?.let { listOf(ANALYSIS_SESSIONS_PARAMETER, it.toString()) }.orEmpty()
+        return sessionArguments + listOf(PROFILE_PARAMETER, output.absolutePath) + kept
+    }
+}
 
 internal data class DisableDefaultRuleSetArgument(override val value: Boolean) :
     BoolCliArgument(value, DISABLE_DEFAULT_RULESETS_PARAMETER)
