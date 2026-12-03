@@ -140,11 +140,9 @@ class DetektAndroidSpec {
         @Test
         @DisplayName("Task :app:detektMain was not registered")
         fun appDetektMain() {
-            gradleRunner.runTasksAndExpectFailure(":app:detektMain") { result ->
-                assertThat(result.output).contains(
-                    "Cannot locate tasks that match ':app:detektMain' " +
-                        "as task 'detektMain' not found in project ':app'."
-                )
+            gradleRunner.runTasksAndCheckResult(":app:detektMain") { result ->
+                assertThat(result.output)
+                    .contains("Abbreviated task name 'detektMain' matched 'detektMainSourceSet'")
             }
         }
 
@@ -152,10 +150,8 @@ class DetektAndroidSpec {
         @DisplayName("Task :app:detektTest was not registered")
         fun appDetektTest() {
             gradleRunner.runTasksAndExpectFailure(":app:detektTest") { result ->
-                assertThat(result.output).contains(
-                    "Cannot locate tasks that match ':app:detektTest' " +
-                        "as task 'detektTest' not found in project ':app'."
-                )
+                assertThat(result.output)
+                    .contains("Cannot locate tasks that match ':app:detektTest' as task 'detektTest' is ambiguous")
             }
         }
     }

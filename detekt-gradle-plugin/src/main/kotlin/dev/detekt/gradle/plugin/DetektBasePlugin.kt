@@ -1,15 +1,12 @@
 package dev.detekt.gradle.plugin
 
 import dev.detekt.detekt_gradle_plugin.BuildConfig
-import dev.detekt.gradle.Detekt
-import dev.detekt.gradle.DetektCreateBaselineTask
 import dev.detekt.gradle.extensions.DetektExtension
 import dev.detekt.gradle.extensions.FailOnSeverity
-import dev.detekt.gradle.internal.addVariantName
-import dev.detekt.gradle.internal.existingVariantOrBaseFile
 import dev.detekt.gradle.internal.setCreateBaselineTaskDefaults
 import dev.detekt.gradle.internal.setDetektTaskDefaults
-import dev.detekt.gradle.plugin.internal.mapExplicitArgMode
+import dev.detekt.gradle.plugin.internal.DetektAndroidSourceSets
+import dev.detekt.gradle.plugin.internal.registerSourceSetDetektTasks
 import dev.detekt.gradle.plugin.internal.setVisibleCompat
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -114,50 +111,18 @@ class DetektBasePlugin : Plugin<Project> {
         project.plugins.withType(KotlinBasePlugin::class.java) {
             if (sourceSetListenerConfigured) return@withType
 
-            project.extensions.findByType(KotlinSourceSetContainer::class.java)
-                ?.takeUnless { it is KotlinAndroidExtension }
-                ?.sourceSets
-                ?.configureEach { sourceSet ->
-                    val taskName =
-                        "${DetektPlugin.DETEKT_TASK_NAME}${sourceSet.name.replaceFirstChar { it.uppercase() }}SourceSet"
-                    tasks.register(taskName, Detekt::class.java) { detektTask ->
-                        detektTask.source = sourceSet.kotlin
-                        detektTask.baseline.convention(
-                            project.layout.file(
-                                extension.baseline.flatMap {
-                                    providers.provider {
-                                        it.asFile.existingVariantOrBaseFile("${sourceSet.name}SourceSet")
-                                    }
-                                }
-                            )
-                        )
-                        if (sourceSet.name == "main") {
-                            detektTask.explicitApi.convention(mapExplicitArgMode())
-                        }
-                        detektTask.description = "Run detekt analysis for ${sourceSet.name} source set"
-                    }
-
-                    val baseLineTaskName = "${DetektPlugin.BASELINE_TASK_NAME}${sourceSet.name.replaceFirstChar {
-                        it.uppercase()
-                    }}SourceSet"
-                    tasks.register(baseLineTaskName, DetektCreateBaselineTask::class.java) { createBaselineTask ->
-                        createBaselineTask.source = sourceSet.kotlin
-
-                        createBaselineTask.baseline.convention(
-                            project.layout.file(
-                                extension.baseline.map {
-                                    it.asFile.addVariantName("${sourceSet.name}SourceSet")
-                                }
-                            )
-                        )
-
-                        if (sourceSet.name == "main") {
-                            createBaselineTask.explicitApi.convention(mapExplicitArgMode())
-                        }
-                        createBaselineTask.description = "Creates detekt baseline for ${sourceSet.name} source set"
-                    }
+            val container = project.extensions.findByType(KotlinSourceSetContainer::class.java) ?: return@withType
+            val legacyKotlinAndroid = container is KotlinAndroidExtension &&
+                project.plugins.any { it.javaClass.name.contains(LEGACY_KOTLIN_ANDROID_PLUGIN) }
+            if (legacyKotlinAndroid) {
+                project.plugins.withId("com.android.base") {
+                    DetektAndroidSourceSets.registerTasks(project, extension)
                 }
-                ?: return@withType
+            } else {
+                container.sourceSets.configureEach { sourceSet ->
+                    registerSourceSetDetektTasks(extension, sourceSet.name, sourceSet.kotlin)
+                }
+            }
 
             sourceSetListenerConfigured = true
         }
@@ -169,6 +134,7 @@ class DetektBasePlugin : Plugin<Project> {
         internal const val CONFIG_FILE = "detekt.yml"
         internal const val ANALYSIS_SESSIONS_PROPERTY = "detekt.analysisSessions"
         internal const val VALIDATE_CLASSPATH_PROPERTY = "detekt.validateClasspath"
+        private const val LEGACY_KOTLIN_ANDROID_PLUGIN = "KotlinAndroidPluginWrapper"
 
         private const val DEFAULT_SRC_DIR_JAVA = "src/main/java"
         private const val DEFAULT_TEST_SRC_DIR_JAVA = "src/test/java"

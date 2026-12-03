@@ -164,6 +164,8 @@ private fun List<Finding>.filterSuppressedFindings(
 ): List<Finding> {
     val suppressors = buildSuppressors(rule, analysisMode)
     if (suppressors.isEmpty()) return this
+    // Some rules (e.g. the ktlint wrapper) report findings on a copy of the file. That copy is not part of the
+    // analysis session, so its elements can't be resolved and only the suppressors of the light mode are safe.
     val lightSuppressors by lazy(LazyThreadSafetyMode.NONE) { buildSuppressors(rule, AnalysisMode.Light) }
     return filter { finding ->
         val applicableSuppressors =
@@ -176,6 +178,7 @@ private fun throwIllegalStateException(file: KtFile, error: Throwable): Nothing 
     val message = """
         Analyzing ${file.absolutePath()} led to an exception.
         Location: ${error.stackTrace.firstOrNull()?.toString()}
+        The original exception type was: ${error.javaClass.name}
         The original exception message was: ${error.localizedMessage}
         Running detekt '${whichDetekt()}' on Java '${whichJava()}' on OS '${whichOS()}'
         If the exception message does not help, please feel free to create an issue on our GitHub page.
