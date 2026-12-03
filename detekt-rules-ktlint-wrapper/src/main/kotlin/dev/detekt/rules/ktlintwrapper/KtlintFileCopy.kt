@@ -30,7 +30,7 @@ internal class KtlintFileState(
 
     fun isCurrentFor(root: KtFile, text: String?, editable: Boolean): Boolean =
         rootStamp == root.modificationStamp &&
-            modified === text &&
+            modified == text &&
             servesFrom(root, editable) &&
             copy.modificationStamp == copyStamp
 }

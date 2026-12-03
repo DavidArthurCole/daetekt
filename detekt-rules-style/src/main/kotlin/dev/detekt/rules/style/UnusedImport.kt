@@ -11,6 +11,7 @@ import dev.detekt.api.Rule
 import dev.detekt.api.config
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbols
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
@@ -216,17 +217,13 @@ class UnusedImport(config: Config) :
                     .orEmpty()
             }
 
-        @OptIn(KaImplementationDetail::class)
         private fun KtImportDirective.resolvedImportFqNames(): Set<FqName> {
             val selector =
                 importedReference?.getQualifiedElementSelector() as? KtReferenceExpression
                     ?: return emptySet()
             return analyze(selector) {
-                @Suppress("DEPRECATION")
-                (selector.reference as? KaBaseSimpleNameReference)
-                    ?.resolveToSymbols()
-                    ?.flatMapTo(mutableSetOf()) { it.fqNamesForImport }
-                    .orEmpty()
+                @OptIn(KaExperimentalApi::class)
+                selector.resolveSuccessfulSymbols().flatMapTo(mutableSetOf()) { it.fqNamesForImport }
             }
         }
     }

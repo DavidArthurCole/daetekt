@@ -13,7 +13,7 @@ dependencies {
     api(libs.kotlin.analysisApiSurface)
     api(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
 
-    implementation(libs.kotlin.analysisApiImplementation)
+    runtimeOnly(libs.kotlin.analysisApiImplementation)
 
     testImplementation(projects.detektTest)
     testImplementation(projects.detektTestUtils)

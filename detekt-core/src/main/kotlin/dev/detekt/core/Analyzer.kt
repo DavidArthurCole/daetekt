@@ -25,7 +25,7 @@ import java.nio.file.Path
 
 internal class Analyzer(
     private val settings: ProcessingSettings,
-    private val rules: List<RuleDescriptor>,
+    rules: List<RuleDescriptor>,
     private val processors: List<FileProcessListener>,
     private val analysisMode: AnalysisMode,
 ) {

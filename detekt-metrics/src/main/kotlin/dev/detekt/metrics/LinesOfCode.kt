@@ -54,8 +54,8 @@ private fun collectLines(node: ASTNode, document: Document?, lines: MutableSet<I
 }
 
 fun ASTNode.line(inFile: KtFile): Int {
-    val document = inFile.viewProvider.document
-    return if (document == null || document.textLength == 0) -1 else document.getLineNumber(startOffset) + 1
+    val document = inFile.viewProvider.document?.takeIf { it.textLength > 0 }
+    return if (document == null) -1 else document.getLineNumber(startOffset) + 1
 }
 
 private val comments: Set<Class<out PsiElement>> = setOf(

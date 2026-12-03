@@ -76,8 +76,8 @@ internal class ProfileRuns(private val runs: List<ProfileRun>, val summary: File
         fun isRequested(value: String?): Boolean = value != null && value.trim() != "false"
 
         fun parse(value: String?, directory: File, taskName: String): ProfileRuns? {
-            val trimmed = value?.trim() ?: return null
-            if (!isRequested(value)) return null
+            val trimmed = value?.trim()
+            if (trimmed == null || !isRequested(value)) return null
             val counts: List<Int?> = if (trimmed.isEmpty() || trimmed == "true") {
                 listOf(null)
             } else {

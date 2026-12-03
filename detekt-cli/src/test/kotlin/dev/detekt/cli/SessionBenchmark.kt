@@ -8,6 +8,7 @@ import java.lang.management.ManagementFactory
 import java.lang.management.MemoryType
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.io.path.Path
 import kotlin.io.path.absolute
 import kotlin.io.path.createDirectories
@@ -79,7 +80,7 @@ private fun runParent(options: Map<String, String>) {
 
     println("Warm-up run on 1 session.")
     val warmUp = launchChild(options, 1, heap, classpathFile)
-    check(warmUp != null) { "The warm-up run failed. See the output above." }
+    checkNotNull(warmUp) { "The warm-up run failed. See the output above." }
 
     val rows = counts.map { sessions ->
         val runs = (1..MEASURED_RUNS).map { run ->
@@ -109,11 +110,13 @@ private fun runParent(options: Map<String, String>) {
     println("Written to $output")
 }
 
+private fun seconds(millis: Long): String = "%.1f".format(Locale.ROOT, millis / MILLIS_PER_SECOND)
+
 private fun row(sessions: Int, runs: List<Measurement?>): String {
-    val seconds = runs.map { it?.let { run -> "%.1f".format(run.wallMillis / MILLIS_PER_SECOND) } ?: "failed" }
+    val seconds = runs.map { run -> run?.let { seconds(it.wallMillis) } ?: "failed" }
     val finished = runs.filterNotNull()
     val median = finished.map { it.wallMillis }.sorted().getOrNull(finished.size / 2)
-        ?.let { "%.1f".format(it / MILLIS_PER_SECOND) }
+        ?.let(::seconds)
         ?: "-"
     val peak = finished.maxOfOrNull { it.peakHeapMb }?.toString() ?: "-"
     val issues = finished.map { it.issues }.distinct().joinToString("/").ifEmpty { "-" }

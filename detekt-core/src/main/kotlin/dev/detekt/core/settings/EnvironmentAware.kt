@@ -37,6 +37,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import java.io.File
 import java.io.OutputStream
 import java.io.PrintStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 interface EnvironmentAware {
     val languageVersionSettings: LanguageVersionSettings
@@ -71,6 +72,8 @@ internal class EnvironmentFacade(
 
     private val disposable: Disposable = Disposer.newDisposable()
 
+    private val released = AtomicBoolean()
+
     override val languageVersionSettings: LanguageVersionSettings
         get() = configuration.languageVersionSettings
 
@@ -79,74 +82,95 @@ internal class EnvironmentFacade(
         get() = sourceModule.psiRoots.filterIsInstance<KtFile>()
 
     init {
-        buildStandaloneAnalysisAPISession(disposable) {
-            onApplicationReady()
-            // Required for autocorrect support
-            registerProjectService(TreeAspect::class.java)
-            registerProjectService(PomModel::class.java, DetektPomModel(project))
+        ActiveEnvironments.acquire()
+        try {
+            buildStandaloneAnalysisAPISession(disposable) {
+                onApplicationReady()
+                // Required for autocorrect support
+                registerProjectService(TreeAspect::class.java)
+                registerProjectService(PomModel::class.java, DetektPomModel(project))
 
-            buildKtModuleProvider {
-                val targetPlatform =
-                    JvmPlatforms.jvmPlatformByTargetVersion(configuration.jvmTarget ?: JvmTarget.DEFAULT)
-                platform = targetPlatform
-                val localFileSystem: VirtualFileSystem = coreApplicationEnvironment.localFileSystem
+                buildKtModuleProvider {
+                    val targetPlatform =
+                        JvmPlatforms.jvmPlatformByTargetVersion(configuration.jvmTarget ?: JvmTarget.DEFAULT)
+                    platform = targetPlatform
+                    val localFileSystem: VirtualFileSystem = coreApplicationEnvironment.localFileSystem
 
-                val jdk = configuration.jdkHome?.let { jdkHome ->
-                    buildKtSdkModule {
-                        addBinaryRootsFromJdkHome(jdkHome.toPath(), isJre = false)
-                        platform = targetPlatform
-                        libraryName = "jdk"
-                    }
-                }
-
-                val friends = configuration.friendPaths.takeIf { it.isNotEmpty() }
-                    ?.let { paths ->
-                        buildKtLibraryModule {
+                    val jdk = configuration.jdkHome?.let { jdkHome ->
+                        buildKtSdkModule {
+                            addBinaryRootsFromJdkHome(jdkHome.toPath(), isJre = false)
                             platform = targetPlatform
-                            addRoots(paths.map(::File), localFileSystem, contents)
-                            libraryName = "friendDependencies"
+                            libraryName = "jdk"
                         }
                     }
 
-                val dependencies = buildKtLibraryModule {
-                    platform = targetPlatform
-                    addRoots(configuration.jvmClasspathRoots, localFileSystem, contents)
-                    libraryName = "regularDependencies"
-                }
+                    val friends = configuration.friendPaths.takeIf { it.isNotEmpty() }
+                        ?.let { paths ->
+                            buildKtLibraryModule {
+                                platform = targetPlatform
+                                addRoots(paths.map(::File), localFileSystem, contents)
+                                libraryName = "friendDependencies"
+                            }
+                        }
 
-                val sourceFiles: List<VirtualFile> = configuration.kotlinSourceRoots.map { root ->
-                    SourceVirtualFile(File(root.path), localFileSystem, contents)
-                }
-
-                sourceModule = buildKtSourceModule {
-                    addSourceVirtualFiles(sourceFiles)
-                    platform = targetPlatform
-                    moduleName = "source"
-
-                    jdk?.let { addRegularDependency(it) }
-                    friends?.let {
-                        // Friend dependencies must also be declared as regular dependencies - https://github.com/JetBrains/kotlin/commit/69cfa0498a76f0c3eec39eb06b5de70a0d06e41a
-                        addFriendDependency(it)
-                        addRegularDependency(it)
+                    val dependencies = buildKtLibraryModule {
+                        platform = targetPlatform
+                        addRoots(configuration.jvmClasspathRoots, localFileSystem, contents)
+                        libraryName = "regularDependencies"
                     }
-                    addRegularDependency(dependencies)
 
-                    languageVersionSettings = configuration.languageVersionSettings
+                    val sourceFiles: List<VirtualFile> = configuration.kotlinSourceRoots.map { root ->
+                        SourceVirtualFile(File(root.path), localFileSystem, contents)
+                    }
+
+                    sourceModule = buildKtSourceModule {
+                        addSourceVirtualFiles(sourceFiles)
+                        platform = targetPlatform
+                        moduleName = "source"
+
+                        jdk?.let { addRegularDependency(it) }
+                        friends?.let {
+                            // Friend dependencies must also be declared as regular dependencies - https://github.com/JetBrains/kotlin/commit/69cfa0498a76f0c3eec39eb06b5de70a0d06e41a
+                            addFriendDependency(it)
+                            addRegularDependency(it)
+                        }
+                        addRegularDependency(dependencies)
+
+                        languageVersionSettings = configuration.languageVersionSettings
+                    }
+                    stubs?.install(ktFiles)
+
+                    addModule(sourceModule)
                 }
-                stubs?.install(ktFiles)
-
-                addModule(sourceModule)
             }
+        } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
+            dispose()
+            throw error
         }
     }
 
     fun dispose() {
         Disposer.dispose(disposable)
+        if (released.compareAndSet(false, true)) ActiveEnvironments.release()
     }
 
     override fun close() {
         dispose()
-        clearJarCaches()
+    }
+}
+
+private object ActiveEnvironments {
+    private var active = 0
+
+    @Synchronized
+    fun acquire() {
+        active++
+    }
+
+    @Synchronized
+    fun release() {
+        active--
+        if (active == 0) clearJarCaches()
     }
 }
 

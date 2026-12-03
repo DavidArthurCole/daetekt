@@ -113,7 +113,7 @@ class DetektBasePlugin : Plugin<Project> {
 
             val container = project.extensions.findByType(KotlinSourceSetContainer::class.java) ?: return@withType
             val legacyKotlinAndroid = container is KotlinAndroidExtension &&
-                project.plugins.any { it.javaClass.name.contains(LEGACY_KOTLIN_ANDROID_PLUGIN) }
+                project.plugins.any { plugin -> plugin.javaClass.name.contains(LEGACY_KOTLIN_ANDROID_PLUGIN) }
             if (legacyKotlinAndroid) {
                 project.plugins.withId("com.android.base") {
                     DetektAndroidSourceSets.registerTasks(project, extension)
@@ -155,13 +155,10 @@ class DetektBasePlugin : Plugin<Project> {
 
 internal const val CONFIGURATION_DETEKT_PLUGINS = "detektPlugins"
 
-internal fun parseValidateClasspath(value: String): Boolean {
-    val validate = value.trim().lowercase().toBooleanStrictOrNull()
-    require(validate != null) {
+internal fun parseValidateClasspath(value: String): Boolean =
+    requireNotNull(value.trim().lowercase().toBooleanStrictOrNull()) {
         "${DetektBasePlugin.VALIDATE_CLASSPATH_PROPERTY} must be 'true' or 'false' but was '$value'."
     }
-    return validate
-}
 
 internal fun parseAnalysisSessions(value: String): Int {
     val count = value.trim().toIntOrNull()

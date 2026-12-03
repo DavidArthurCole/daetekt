@@ -725,6 +725,7 @@ private fun sibling(profile: Path, suffix: String): Path =
 
 private class JfrProfile private constructor(private val recording: Recording, private val owner: String) {
 
+    @Suppress("CanBeNonNullable")
     fun finish(out: StringBuilder, file: Path?, stages: List<Profiler.StageSample>) {
         try {
             recording.stop()

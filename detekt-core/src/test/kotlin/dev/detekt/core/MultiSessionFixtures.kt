@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.psi.KtCallExpression
 import java.io.File
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.writeText
@@ -51,7 +52,7 @@ internal fun unresolvedTypeSource(name: String, type: String): String =
 internal fun writeMarkerCallFixture(dir: Path, fileCount: Int, marker: String): Path {
     val sources = dir.resolve("src").createDirectories()
     repeat(fileCount) { index ->
-        val name = "Marker%02d".format(index)
+        val name = "Marker%02d".format(Locale.ROOT, index)
         sources.resolve("$name.kt").writeText(
             """
                 package fixture
@@ -95,7 +96,7 @@ internal fun writeSharedCallFixture(dir: Path, fileCount: Int): Path {
         """.trimIndent()
     )
     repeat(fileCount) { index ->
-        val name = "File%02d".format(index)
+        val name = "File%02d".format(Locale.ROOT, index)
         sources.resolve("$name.kt").writeText(
             """
                 package fixture
@@ -135,7 +136,7 @@ internal fun writeJavaInteropFixture(dir: Path, fileCount: Int): Path {
         "java.util.WeakHashMap<String, Int>()",
     )
     repeat(fileCount) { index ->
-        val name = "Interop%02d".format(index)
+        val name = "Interop%02d".format(Locale.ROOT, index)
         sources.resolve("$name.kt").writeText(
             """
                 package fixture

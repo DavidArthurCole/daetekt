@@ -128,7 +128,7 @@ internal class Lifecycle(
     private fun timedWalks(files: List<KtFile>, visitor: KtTreeVisitorVoid): List<Long> =
         List(TREE_WALKS) {
             val walkStart = System.nanoTime()
-            files.forEach { it.accept(visitor) }
+            files.forEach { file -> file.accept(visitor) }
             (System.nanoTime() - walkStart) / NANOS_PER_MILLI
         }
 

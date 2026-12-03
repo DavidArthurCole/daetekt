@@ -30,7 +30,7 @@ internal fun partitionFiles(files: List<Pair<Path, Int>>, count: Int): List<Set<
     val sorted = files.sortedBy { it.first }
     val total = sorted.sumOf { it.second.toLong() }
     val slices = mutableListOf<Set<Path>>()
-    var current = mutableSetOf<Path>()
+    val current = mutableSetOf<Path>()
     var consumed = 0L
     sorted.forEachIndexed { index, (path, size) ->
         current.add(path)
@@ -39,11 +39,11 @@ internal fun partitionFiles(files: List<Pair<Path, Int>>, count: Int): List<Set<
         val remainingSlices = count - slices.size - 1
         val boundary = total * (slices.size + 1) / count
         if (remainingSlices > 0 && (consumed >= boundary || remainingFiles <= remainingSlices)) {
-            slices.add(current)
-            current = mutableSetOf()
+            slices.add(current.toSet())
+            current.clear()
         }
     }
-    if (current.isNotEmpty()) slices.add(current)
+    if (current.isNotEmpty()) slices.add(current.toSet())
     return slices
 }
 

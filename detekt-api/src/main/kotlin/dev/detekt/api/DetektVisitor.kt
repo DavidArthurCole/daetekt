@@ -17,7 +17,7 @@ import org.jetbrains.kotlin.psi.KtTreeVisitorVoid
  */
 open class DetektVisitor : KtTreeVisitorVoid() {
 
-    private val leafVisits: Int = LeafVisits.get(javaClass)
+    private val leafVisits: Int = LeafVisits[javaClass]
 
     override fun visitElement(element: PsiElement) {
         when (element) {

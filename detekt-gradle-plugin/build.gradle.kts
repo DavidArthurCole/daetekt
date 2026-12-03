@@ -69,6 +69,7 @@ testing {
         register<JvmTestSuite>("functionalTest") {
             dependencies {
                 implementation(libs.assertj.core)
+                implementation(libs.jetbrains.annotations)
                 implementation(project())
                 implementation(testFixtures(project()))
             }
@@ -157,6 +158,7 @@ dependencies {
     }
 
     implementation(libs.sarif4k)
+    testFixturesImplementation(libs.jetbrains.annotations)
 
     testKitRuntimeOnly(libs.kotlin.gradle.plugin)
     testKitRuntimeOnly(libs.android.gradle.plugin)
