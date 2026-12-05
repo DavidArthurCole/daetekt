@@ -82,6 +82,44 @@ class IndentationSpec {
     }
 
     @Test
+    fun `does not report a comment at the indent of the expression function before it`() {
+        val code = """
+            class A {
+                $COMMENT <editor-fold desc="Numbers">
+                fun one() = 1
+                fun two() = 2
+                $COMMENT </editor-fold>
+            }
+
+            fun three() = 3
+            $COMMENT </editor-fold>
+        """.trimIndent()
+        assertThat(subject.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `does not report a comment indented as part of the expression function before it`() {
+        val code = """
+            class A {
+                fun one() = 1
+                    $COMMENT belongs to one
+            }
+        """.trimIndent()
+        assertThat(subject.lint(code)).isEmpty()
+    }
+
+    @Test
+    fun `reports a comment after an expression function at any other indent`() {
+        val code = """
+            class A {
+                fun one() = 1
+                  $COMMENT neither
+            }
+        """.trimIndent()
+        assertThat(subject.lint(code)).hasSize(1)
+    }
+
+    @Test
     fun `falls back to the default space indent style when the config has no parent`() {
         val code = "fun main() {\n    println()\n}"
         assertThat(Indentation(TestConfig(parent = null)).lint(code)).isEmpty()
@@ -110,5 +148,6 @@ class IndentationSpec {
 
     companion object {
         private const val TAB = "${'\t'}"
+        private const val COMMENT = "/" + "/"
     }
 }

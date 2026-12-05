@@ -1,6 +1,7 @@
 package dev.detekt.rules.ktlintwrapper
 
 import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
 import com.intellij.psi.impl.source.JavaDummyElement
 import com.intellij.psi.impl.source.JavaDummyHolder
 import dev.detekt.api.Config
@@ -56,8 +57,13 @@ internal abstract class KtlintRule(config: Config, description: String) : Rule(c
         positionByOffset = state.positionByOffset
 
         wrapping.startTraversalOfAST { offset, _, errorMessage, canBeAutoCorrected ->
-            emitFinding(offset, errorMessage, canBeAutoCorrected)
-            if (correcting) AutocorrectDecision.ALLOW_AUTOCORRECT else AutocorrectDecision.NO_AUTOCORRECT
+            val ignored = this.root.findElementAt(offset)?.let { ignores(it, errorMessage) } == true
+            if (!ignored) emitFinding(offset, errorMessage, canBeAutoCorrected)
+            if (correcting && !ignored) {
+                AutocorrectDecision.ALLOW_AUTOCORRECT
+            } else {
+                AutocorrectDecision.NO_AUTOCORRECT
+            }
         }
         wrapping.beforeFirstNode(computeEditorConfigProperties())
         this.root.node.visitASTNodes()
@@ -74,6 +80,8 @@ internal abstract class KtlintRule(config: Config, description: String) : Rule(c
     }
 
     open fun overrideEditorConfigProperties(): Map<EditorConfigProperty<*>, String>? = null
+
+    protected open fun ignores(element: PsiElement, message: String): Boolean = false
 
     private fun computeEditorConfigProperties(): EditorConfig {
         val usesEditorConfigProperties = overrideEditorConfigProperties()?.toMutableMap()
