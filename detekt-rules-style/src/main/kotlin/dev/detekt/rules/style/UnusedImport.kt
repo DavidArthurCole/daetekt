@@ -10,9 +10,10 @@ import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
 import dev.detekt.psi.isPartOf
-import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
-import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.impl.base.references.KaBaseSimpleNameReference
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbols
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassLikeSymbol
@@ -27,6 +28,7 @@ import org.jetbrains.kotlin.psi.KtImportList
 import org.jetbrains.kotlin.psi.KtPackageDirective
 import org.jetbrains.kotlin.psi.KtReferenceExpression
 import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
+import org.jetbrains.kotlin.psi.psiUtil.getQualifiedElementSelector
 import org.jetbrains.kotlin.psi.psiUtil.isDotReceiver
 
 /**
@@ -88,7 +90,7 @@ class UnusedImport(config: Config) :
                 if (aliasName in (namedReferencesInKDoc + namedReferencesAsString)) return false
                 val identifier = identifier()
                 if (identifier in namedReferencesInKDoc || identifier in staticReferencesAsString) return false
-                val fqNameUsed = importPath?.fqName in fqNames
+                val fqNameUsed = importPath?.fqName in fqNames || resolvedImportFqNames().any { it in fqNames }
                 val unresolvedNameUsed = identifier in unresolvedNamedReferencesAsString
 
                 return !fqNameUsed && !unresolvedNameUsed
@@ -193,16 +195,23 @@ class UnusedImport(config: Config) :
             return setOfNotNull(callableFqName, companionCallableFqName)
         }
 
-        @OptIn(KaImplementationDetail::class)
         private fun KtReferenceExpression.fqNamesOrEmpty(): Set<FqName> =
             analyze(this) {
-                @Suppress("DEPRECATION")
-                // Replace with 'resolveSymbol()?.fqNamesForImport.orEmpty()` when it starts working in a future Kotlin/AA release
-                (this@fqNamesOrEmpty.reference as? KaBaseSimpleNameReference)
-                    ?.resolveToSymbol()
+                @OptIn(KaExperimentalApi::class)
+                resolveSuccessfulSymbol()
                     ?.fqNamesForImport
                     .orEmpty()
             }
+
+        @OptIn(KaExperimentalApi::class)
+        private fun KtImportDirective.resolvedImportFqNames(): Set<FqName> {
+            val selector =
+                importedReference?.getQualifiedElementSelector() as? KtReferenceExpression
+                    ?: return emptySet()
+            return analyze(selector) {
+                selector.resolveSuccessfulSymbols().flatMapTo(mutableSetOf()) { it.fqNamesForImport }
+            }
+        }
     }
 
     companion object {

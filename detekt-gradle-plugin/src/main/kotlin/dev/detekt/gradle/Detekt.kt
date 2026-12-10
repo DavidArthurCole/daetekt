@@ -35,11 +35,9 @@ import dev.detekt.gradle.plugin.isWorkerApiEnabled
 import org.gradle.api.Action
 import org.gradle.api.Incubating
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileTree
 import org.gradle.api.file.ProjectLayout
-import org.gradle.api.file.RegularFile
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.model.ReplacedBy
@@ -100,12 +98,6 @@ abstract class Detekt @Inject constructor(
 
     @get:Internal
     abstract val friendPaths: ConfigurableFileCollection
-
-    @get:Internal
-    internal abstract val generatedClassesJars: ListProperty<RegularFile>
-
-    @get:Internal
-    internal abstract val generatedClassesDirs: ListProperty<Directory>
 
     @get:Input
     @get:Optional
@@ -169,11 +161,11 @@ abstract class Detekt @Inject constructor(
         projectLayout.projectDirectory.asFile.toPath().relativize(Path(path)).toString()
     }
 
-    @get:Nested
     /*
     Property must be open (as do the @Nested properties in DetektReports), see
     https://github.com/gradle/gradle/pull/12601 and https://github.com/gradle/gradle/issues/6619
      */
+    @get:Nested
     open val reports: DetektReports = objects.newInstance(DetektReports::class.java)
 
     private val isDryRun = project.providers.gradleProperty(DRY_RUN_PROPERTY)
