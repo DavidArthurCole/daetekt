@@ -14,7 +14,6 @@ import dev.detekt.psi.isConstant
 import dev.detekt.psi.isInternal
 import dev.detekt.psi.isOpen
 import dev.detekt.psi.isProtected
-import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
@@ -180,7 +179,6 @@ class AbstractClassCanBeInterface(config: Config) :
     private fun KtClass.containsInternalClass() =
         body?.children?.filterIsInstance<KtClass>()?.any { it.isInternal() } == true
 
-    @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun hasInheritedMember(klass: KtClass, isAbstract: Boolean): Boolean =
         when {
@@ -193,7 +191,6 @@ class AbstractClassCanBeInterface(config: Config) :
             }
         }
 
-    @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun isAnyParentClass(klass: KtClass): Boolean =
         (klass.symbol as? KaClassSymbol)
@@ -212,7 +209,6 @@ class AbstractClassCanBeInterface(config: Config) :
      *
      * Only literal values (e.g. 404, "text") and direct references to const vals are considered constant.
      */
-    @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun KtCallableDeclaration.hasConstOrNoBackingField(): Boolean =
         when (val initializer = (this as? KtProperty)?.initializer) {

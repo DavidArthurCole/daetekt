@@ -1,6 +1,5 @@
 package dev.detekt.rules.style.movelambdaout
 
-import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
@@ -68,7 +67,6 @@ private fun KtCallExpression.canMoveLambdaOutsideParentheses(): Boolean {
     return true
 }
 
-@OptIn(KaContextParameterApi::class)
 context(_: KaSession)
 private val KaType.isFunctionOrSuspendFunctionType: Boolean
     get() = isFunctionType || isSuspendFunctionType

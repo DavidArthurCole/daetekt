@@ -214,7 +214,7 @@ class KtlintWrapperProvider : RuleSetProvider {
                 ::ValueParameterComment,
                 ::Wrapping,
                 // Wrappers for rules that are only enabled when using ktlint_official code style. Disabled by default.
-                // Check ktlint rules that implement com.pinterest.ktlint.rule.engine.core.api.Rule.OfficialCodeStyle
+                // Check ktlint rules that implement io.github.ktlint.core.rule.engine.core.api.Rule.OfficialCodeStyle
                 ::BlankLineBeforeDeclaration,
                 ::ChainMethodContinuation,
                 ::IfElseBracing,
@@ -228,7 +228,7 @@ class KtlintWrapperProvider : RuleSetProvider {
                 ::TryCatchFinallySpacing,
                 ::WhenEntryBracing,
                 // Wrappers for experimental rules. Disabled by default.
-                // Check ktlint rules that implement com.pinterest.ktlint.rule.engine.core.api.Rule.Experimental
+                // Check ktlint rules that implement io.github.ktlint.core.rule.engine.core.api.Rule.Experimental
                 ::ExpressionOperandWrapping,
             )
         )

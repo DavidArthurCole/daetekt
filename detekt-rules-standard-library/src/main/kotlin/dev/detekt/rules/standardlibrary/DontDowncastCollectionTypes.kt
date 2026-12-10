@@ -5,7 +5,6 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.session.analyze
@@ -61,7 +60,6 @@ class DontDowncastCollectionTypes(config: Config) :
         }
     }
 
-    @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun checkForDowncast(parent: KtExpression, left: KtExpression, right: KtTypeReference?) {
         val leftType = left.expressionType?.symbol?.classId ?: return

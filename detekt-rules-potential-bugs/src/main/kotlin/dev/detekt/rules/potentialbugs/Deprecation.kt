@@ -43,6 +43,7 @@ class Deprecation(config: Config) :
     @OptIn(KaExperimentalApi::class, KaUnstableDiagnosticApi::class)
     private fun deprecationDiagnostic(element: KtElement): String? =
         analyze(element) {
+            @OptIn(KaUnstableDiagnosticApi::class)
             element
                 .diagnostics()
                 .directOnly(true)
