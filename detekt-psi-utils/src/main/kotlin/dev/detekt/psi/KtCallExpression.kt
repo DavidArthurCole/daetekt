@@ -1,8 +1,12 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.psi
 
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.name.CallableId
 import org.jetbrains.kotlin.psi.KtBinaryExpression
@@ -12,7 +16,7 @@ fun KtCallExpression.isCalling(callableId: CallableId): Boolean = isCalling(list
 
 fun KtCallExpression.isCalling(callableIds: List<CallableId>) =
     analyze(this) {
-        resolveToCall()?.singleFunctionCallOrNull()?.symbol?.callableId in callableIds
+        tryResolveCall()?.single?.function?.symbol?.callableId in callableIds
     }
 
 fun KtCallExpression.isCallingWithNonNullCheckArgument(callableId: CallableId): Boolean {

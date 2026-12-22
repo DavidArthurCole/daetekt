@@ -1,4 +1,5 @@
 @file:Suppress("TooManyFunctions")
+@file:OptIn(KaExperimentalApi::class)
 
 package dev.detekt.rules.style
 
@@ -13,20 +14,18 @@ import dev.detekt.psi.isPartOf
 import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.components.resolveToCallCandidates
 import org.jetbrains.kotlin.analysis.api.components.scopeContext
 import org.jetbrains.kotlin.analysis.api.diagnostics.KaDiagnosticWithPsi
 import org.jetbrains.kotlin.analysis.api.expressions.expectedType
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.expressions.returnType
-import org.jetbrains.kotlin.analysis.api.resolution.KaCallCandidateInfo
+import org.jetbrains.kotlin.analysis.api.resolution.KaCallCandidate
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
-import org.jetbrains.kotlin.analysis.api.resolution.KaInapplicableCallCandidateInfo
+import org.jetbrains.kotlin.analysis.api.resolution.KaInapplicableCallCandidate
+import org.jetbrains.kotlin.analysis.api.resolution.collectCallCandidates
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
-import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.scopes.memberScope
 import org.jetbrains.kotlin.analysis.api.scopes.staticMemberScope
@@ -94,6 +93,7 @@ import org.jetbrains.kotlin.psi.KtWhenEntry
 import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.parents
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * Reports qualified enum entries, sealed subtypes and companion object properties that can be written without their
@@ -230,7 +230,7 @@ class UseContextSensitiveResolution(config: Config) :
         val names = qualified.map { it.selectorExpression as? KtNameReferenceExpression ?: return }
 
         analyze(expression) {
-            val resolved = expression.resolveToCall()?.successfulFunctionCallOrNull() ?: return
+            val resolved = expression.resolveSuccessfulCall() ?: return
 
             // pairOf<A, B>(...) would need more than one type argument
             if (resolved.typeArgumentsMapping.size != 1) return
@@ -489,9 +489,9 @@ class UseContextSensitiveResolution(config: Config) :
     @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun functionCall(call: KtElement): KaFunctionCall<*>? {
-        val info = call.resolveToCall()
-        return info?.successfulFunctionCallOrNull()
-            ?: info?.successfulCallOrNull<KaCompoundVariableAccessCall>()?.compoundOperation?.operationCall
+        val resolved = (call as? KtResolvableCall)?.resolveSuccessfulCall()
+        return resolved as? KaFunctionCall<*>
+            ?: (resolved as? KaCompoundVariableAccessCall)?.compoundOperation?.operationCall
     }
 
     private fun argumentSignature(
@@ -639,7 +639,7 @@ class UseContextSensitiveResolution(config: Config) :
         name: Name?,
         select: (KaType) -> KaType?,
     ): Boolean =
-        call.resolveToCallCandidates().any { info ->
+        (call as? KtResolvableCall)?.collectCallCandidates().orEmpty().any { info ->
             val candidate = info.candidate as? KaFunctionCall<*>
             val parameter = candidate?.valueArgumentMapping?.get(argument)?.returnType
             val other = parameter?.let(select)
@@ -695,8 +695,8 @@ class UseContextSensitiveResolution(config: Config) :
 
     // A candidate that fails on something other than this argument, like Assert<String?>.isEqualTo
     // called on an Assert<Role>, is dropped before the argument is looked at
-    private fun failsElsewhere(info: KaCallCandidateInfo, argument: KtExpression): Boolean {
-        val diagnostic = (info as? KaInapplicableCallCandidateInfo)?.diagnostic
+    private fun failsElsewhere(info: KaCallCandidate, argument: KtExpression): Boolean {
+        val diagnostic = (info as? KaInapplicableCallCandidate)?.diagnostic
         val psi = (diagnostic as? KaDiagnosticWithPsi<*>)?.psi ?: return false
         return !PsiTreeUtil.isAncestor(argument.parent as? KtValueArgument ?: argument, psi, false)
     }

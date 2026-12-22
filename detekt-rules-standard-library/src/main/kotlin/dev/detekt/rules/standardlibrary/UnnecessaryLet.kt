@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.Config
@@ -9,10 +11,11 @@ import dev.detekt.psi.firstParameterOrNull
 import dev.detekt.psi.isCalling
 import dev.detekt.psi.receiverIsUsed
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
-import org.jetbrains.kotlin.analysis.api.resolution.singleVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
+import org.jetbrains.kotlin.analysis.api.resolution.variable
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.symbol
 import org.jetbrains.kotlin.name.CallableId
@@ -28,6 +31,7 @@ import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * `let` expressions are used extensively in our code for null-checking and chaining functions,
@@ -134,7 +138,7 @@ private fun KtLambdaExpression.countLambdaParameterReference(): Int {
         val parameters = buildList {
             val destructuringDeclaration = valueParameters.singleOrNull()?.destructuringDeclaration
             addAll(destructuringDeclaration?.symbol?.entries ?: listOfNotNull(firstParameterOrNull()))
-            receiver?.resolveToCall()?.singleVariableAccessCall()?.symbol?.let { add(it) }
+            (receiver as? KtResolvableCall)?.tryResolveCall()?.single?.variable?.symbol?.let { add(it) }
         }
         parameters.sumOf { variableSymbol ->
             bodyExpression.collectDescendantsOfType<KtSimpleNameExpression> {

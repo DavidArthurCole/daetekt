@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -6,10 +8,12 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.types.isMarkedNullable
@@ -66,7 +70,7 @@ class UseOrEmpty(config: Config) :
             if (!leftType.isMarkedNullable) return
             KtPsiUtil.safeDeparenthesize(left).let {
                 if (it is KtArrayAccessExpression) {
-                    val called = it.resolveToCall()?.singleFunctionCallOrNull()?.symbol as? KaNamedFunctionSymbol
+                    val called = it.tryResolveCall()?.single?.function?.symbol as? KaNamedFunctionSymbol
                     if (called?.isOperator == true && called.typeParameters.isNotEmpty()) return
                 }
             }
@@ -87,7 +91,7 @@ class UseOrEmpty(config: Config) :
                 val factoryFunction = factoryFunctions[calleeText]
                 if (emptyFunction == null && factoryFunction == null) return false
                 analyze(this) {
-                    val callableId = resolveToCall()?.singleFunctionCallOrNull()?.symbol?.callableId ?: return false
+                    val callableId = tryResolveCall()?.single?.function?.symbol?.callableId ?: return false
                     return callableId == emptyFunction || (callableId == factoryFunction && valueArguments.isEmpty())
                 }
             }

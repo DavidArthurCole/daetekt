@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -8,10 +10,11 @@ import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
+import org.jetbrains.kotlin.analysis.api.resolution.function
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.symbol
@@ -94,7 +97,7 @@ class RedundantHigherOrderMapUsage(config: Config) :
         val lambdaStatements = functionLiteral?.bodyExpression?.statements ?: return
 
         analyze(functionLiteral) {
-            val functionCall = expression.resolveToCall()?.singleFunctionCallOrNull() ?: return
+            val functionCall = expression.tryResolveCall()?.single?.function ?: return
             val symbol = functionCall.symbol
             if (symbol.callableId !in mapCallableIds) return
 

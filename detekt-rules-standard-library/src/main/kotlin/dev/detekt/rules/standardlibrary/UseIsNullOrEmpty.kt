@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -6,10 +8,12 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.hasFlexibleNullability
 import org.jetbrains.kotlin.analysis.api.types.isMarkedNullable
@@ -26,6 +30,7 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * This rule detects null or empty checks that can be replaced with `isNullOrEmpty()` call.
@@ -146,7 +151,7 @@ class UseIsNullOrEmpty(config: Config) :
             return false
         }
         return analyze(callExpression) {
-            callExpression.resolveToCall()?.singleFunctionCallOrNull()?.symbol?.callableId in callableIds
+            (callExpression as? KtResolvableCall)?.tryResolveCall()?.single?.function?.symbol?.callableId in callableIds
         }
     }
 

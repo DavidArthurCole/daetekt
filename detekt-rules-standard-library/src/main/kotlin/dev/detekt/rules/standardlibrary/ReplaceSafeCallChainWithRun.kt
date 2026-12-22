@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.Config
@@ -5,12 +7,13 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
-import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.isNullable
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * Chains of safe calls on non-nullable types are redundant and can be removed by enclosing the redundant safe calls in
@@ -57,7 +60,7 @@ class ReplaceSafeCallChainWithRun(config: Config) :
         var receiver = expression.receiverExpression
         while (receiver is KtSafeQualifiedExpression) {
             val canBeNull = analyze(receiver) {
-                val call = receiver.resolveToCall()?.successfulCallOrNull<KaCallableMemberCall<*, *>>()
+                val call = (receiver as? KtResolvableCall)?.resolveSuccessfulCall() as? KaCallableMemberCall<*, *>
                 call != null && call.partiallyAppliedSymbol.signature.returnType.isNullable
             }
             if (canBeNull) break

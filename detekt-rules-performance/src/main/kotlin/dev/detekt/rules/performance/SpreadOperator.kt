@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.performance
 
 import dev.detekt.api.ActiveByDefault
@@ -6,16 +8,19 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleConstructorCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.singleVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.constructor
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
+import org.jetbrains.kotlin.analysis.api.resolution.variable
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.KtValueArgumentList
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * In most cases using a spread operator causes a full copy of the array to be created before calling a method.
@@ -86,15 +91,15 @@ class SpreadOperator(config: Config) :
     private fun KtValueArgument.canSkipArrayCopyForSpreadArgument(): Boolean {
         val expression = getArgumentExpression() ?: return false
         analyze(expression) {
-            val call = expression.resolveToCall() ?: return false
+            val call = (expression as? KtResolvableCall)?.tryResolveCall()?.single ?: return false
 
-            if ((call.singleVariableAccessCall()?.symbol as? KaValueParameterSymbol)?.isVararg == true) {
+            if ((call.variable?.symbol as? KaValueParameterSymbol)?.isVararg == true) {
                 return true // As of Kotlin 1.1.60 passing varargs parameters to vararg calls does not create a new copy
             }
 
-            if (call.singleConstructorCallOrNull() != null) return true
+            if (call.constructor != null) return true
 
-            val fqName = call.singleFunctionCallOrNull()?.symbol?.callableId?.asSingleFqName()
+            val fqName = call.function?.symbol?.callableId?.asSingleFqName()
             return fqName in ARRAY_CALL_FQ_NAMES
         }
     }

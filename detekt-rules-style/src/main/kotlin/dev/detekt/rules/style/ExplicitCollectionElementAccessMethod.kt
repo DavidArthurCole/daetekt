@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.style
 
 import dev.detekt.api.ActiveByDefault
@@ -6,10 +8,12 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -94,7 +98,7 @@ class ExplicitCollectionElementAccessMethod(config: Config) :
 
     context(_: KaSession)
     private fun KtCallExpression.getFunctionSymbol(): KaNamedFunctionSymbol? =
-        resolveToCall()?.singleFunctionCallOrNull()?.symbol as? KaNamedFunctionSymbol
+        tryResolveCall()?.single?.function?.symbol as? KaNamedFunctionSymbol
 
     private fun canReplace(expression: KtCallExpression, function: KaNamedFunctionSymbol): Boolean {
         if (!function.isOperator) return false
@@ -138,7 +142,7 @@ class ExplicitCollectionElementAccessMethod(config: Config) :
     context(_: KaSession)
     private fun isCallerMap(expression: KtCallExpression): Boolean {
         if (expression.valueArguments.size != 2) return false
-        val symbol = expression.resolveToCall()?.singleFunctionCallOrNull()?.symbol?.containingDeclaration
+        val symbol = expression.tryResolveCall()?.single?.function?.symbol?.containingDeclaration
             as? KaClassSymbol ?: return false
 
         val mapClass = ClassId.fromString("kotlin/collections/Map")

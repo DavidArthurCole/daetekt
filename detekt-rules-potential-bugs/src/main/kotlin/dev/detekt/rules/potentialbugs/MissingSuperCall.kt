@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.potentialbugs
 
 import dev.detekt.api.ActiveByDefault
@@ -8,9 +10,11 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.allOverriddenSymbols
 import org.jetbrains.kotlin.analysis.api.symbols.symbol
@@ -77,7 +81,7 @@ class MissingSuperCall(config: Config) :
             }?.callableId ?: return
 
             val hasSuperCall = function.anyDescendantOfType<KtQualifiedExpression> { expression ->
-                val symbol = expression.resolveToCall()?.singleFunctionCallOrNull()?.symbol
+                val symbol = expression.tryResolveCall()?.single?.function?.symbol
                     ?: return@anyDescendantOfType false
                 (symbol.allOverriddenSymbols + symbol).any { it.callableId == superFunctionId }
             }

@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -6,10 +8,11 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.successfulVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.variable
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
@@ -24,6 +27,7 @@ import org.jetbrains.kotlin.psi.KtArrayAccessExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtPostfixExpression
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 private val GET_FUNCTION_NAME = Name.identifier("get")
 private val KEY_PARAMETER_NAME = Name.identifier("K")
@@ -88,10 +92,10 @@ class MapGetWithNotNullAssertionOperator(config: Config) :
         } ?: return false
 
         analyze(postfixExpression) {
-            val callExpression = expression.resolveToCall()
+            val callExpression = (expression as? KtResolvableCall)?.resolveSuccessfulCall()
 
-            val successfulCall = callExpression?.successfulVariableAccessCall()
-                ?: callExpression?.successfulFunctionCallOrNull()
+            val successfulCall = callExpression?.variable
+                ?: callExpression?.function
                 ?: return false
 
             val callReturnType = successfulCall.symbol.returnType
@@ -99,9 +103,9 @@ class MapGetWithNotNullAssertionOperator(config: Config) :
                 return false
             }
 
-            val functionSymbol = postfixExpression
-                .resolveToCall()
-                ?.successfulFunctionCallOrNull()
+            val functionSymbol = (postfixExpression as? KtResolvableCall)
+                ?.resolveSuccessfulCall()
+                ?.function
                 ?.symbol
                 ?: return false
 

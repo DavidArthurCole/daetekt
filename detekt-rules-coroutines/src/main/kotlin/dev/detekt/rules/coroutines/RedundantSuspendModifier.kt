@@ -9,12 +9,11 @@ import dev.detekt.api.Rule
 import dev.detekt.psi.isOpen
 import dev.detekt.rules.coroutines.utils.CoroutineCallableIds
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbols
-import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -31,6 +30,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.anyDescendantOfType
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /*
  * Based on code from Kotlin project:
@@ -105,8 +105,9 @@ class RedundantSuspendModifier(config: Config) :
 
             else -> {
                 analyze(this) {
-                    val call = this@hasSuspendCalls.resolveToCall()
-                        ?.successfulCallOrNull<KaCallableMemberCall<*, *>>()
+                    @OptIn(KaExperimentalApi::class)
+                    val call = (this@hasSuspendCalls as? KtResolvableCall)?.resolveSuccessfulCall()
+                        as? KaCallableMemberCall<*, *>
                         ?: return false
                     when (call) {
                         is KaFunctionCall -> {

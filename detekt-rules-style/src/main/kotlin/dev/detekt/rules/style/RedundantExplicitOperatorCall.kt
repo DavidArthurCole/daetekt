@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.style
 
 import dev.detekt.api.Config
@@ -8,10 +10,12 @@ import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
 import org.jetbrains.kotlin.analysis.api.KaContextParameterApi
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -99,7 +103,7 @@ class RedundantExplicitOperatorCall(config: Config) :
     @OptIn(KaContextParameterApi::class)
     context(_: KaSession)
     private fun KtCallExpression.isOperatorCall(name: String, expectedCount: Int): Boolean {
-        val function = resolveToCall()?.singleFunctionCallOrNull()?.symbol as? KaNamedFunctionSymbol
+        val function = tryResolveCall()?.single?.function?.symbol as? KaNamedFunctionSymbol
         // Calling a property (`val plus: (Int) -> Int`) resolves to `invoke`, which is an operator too.
         return function != null &&
             function.isOperator &&

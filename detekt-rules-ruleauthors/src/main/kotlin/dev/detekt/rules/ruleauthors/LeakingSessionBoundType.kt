@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.ruleauthors
 
 import dev.detekt.api.Config
@@ -5,11 +7,13 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.KaType
@@ -57,7 +61,7 @@ class LeakingSessionBoundType(config: Config = Config.empty) :
         val callExpression = lambdaArgument.getParentOfType<KtCallExpression>(strict = true) ?: return
 
         analyze(lambdaExpression) {
-            val resolvedCall = callExpression.resolveToCall()?.singleFunctionCallOrNull() ?: return
+            val resolvedCall = callExpression.tryResolveCall()?.single?.function ?: return
             if (resolvedCall.symbol.callableId != analyzeCallableId) return
             val returnType = callExpression.expressionType ?: return
 

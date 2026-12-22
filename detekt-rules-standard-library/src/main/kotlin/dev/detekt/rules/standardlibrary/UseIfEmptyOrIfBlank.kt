@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.Config
@@ -6,9 +8,11 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import org.jetbrains.kotlin.KtNodeTypes
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.receiverType
 import org.jetbrains.kotlin.analysis.api.types.isArrayOrPrimitiveArray
@@ -105,7 +109,7 @@ class UseIfEmptyOrIfBlank(config: Config) :
     @Suppress("ReturnCount")
     private fun KtCallExpression.replacement(): Replacement? {
         analyze(this) {
-            val symbol = resolveToCall()?.singleFunctionCallOrNull()?.symbol ?: return null
+            val symbol = tryResolveCall()?.single?.function?.symbol ?: return null
             if (symbol.receiverType?.isArrayOrPrimitiveArray == true) return null
             return replacements[symbol.callableId]
         }

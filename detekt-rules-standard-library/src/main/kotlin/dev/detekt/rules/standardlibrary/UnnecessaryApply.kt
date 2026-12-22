@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -9,13 +11,13 @@ import dev.detekt.api.Rule
 import dev.detekt.psi.receiverIsUsed
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
+import org.jetbrains.kotlin.analysis.api.resolution.function
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
-import org.jetbrains.kotlin.analysis.api.resolution.singleCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.containingSymbol
@@ -64,7 +66,7 @@ class UnnecessaryApply(config: Config) :
         if (expression.calleeExpression?.text != "apply") return
 
         analyze(expression) {
-            if (expression.resolveToCall()?.singleFunctionCallOrNull()?.symbol?.callableId == applyCallableId &&
+            if (expression.tryResolveCall()?.single?.function?.symbol?.callableId == applyCallableId &&
                 expression.hasOnlyOneMemberAccessStatement() &&
                 !expression.receiverIsUsed()
             ) {
@@ -110,7 +112,7 @@ class UnnecessaryApply(config: Config) :
 
     context(_: KaSession)
     fun KtNameReferenceExpression.implicitReceiver(): KaSymbol? {
-        val symbol = resolveToCall()?.singleCallOrNull<KaCallableMemberCall<*, *>>()?.partiallyAppliedSymbol
+        val symbol = (tryResolveCall()?.single as? KaCallableMemberCall<*, *>)?.partiallyAppliedSymbol
         val implicitReceiver = (symbol?.dispatchReceiver ?: symbol?.extensionReceiver) as? KaImplicitReceiverValue
         return implicitReceiver?.symbol
     }

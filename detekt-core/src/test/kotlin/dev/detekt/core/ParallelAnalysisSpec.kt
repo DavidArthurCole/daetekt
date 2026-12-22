@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.core
 
 import dev.detekt.api.Config
@@ -10,9 +12,11 @@ import dev.detekt.test.utils.createEnvironment
 import dev.detekt.tooling.api.AnalysisMode
 import dev.detekt.tooling.api.spec.ProcessingSpec
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtFile
@@ -47,7 +51,7 @@ class ParallelAnalysisSpec {
                     maxConcurrent.accumulateAndGet(count, ::maxOf)
                     Thread.sleep(50)
                     analyze(expression) {
-                        expression.resolveToCall()?.singleFunctionCallOrNull()?.symbol
+                        expression.tryResolveCall()?.single?.function?.symbol
                     }
                     activeCount.decrementAndGet()
                     report(Finding(Entity.from(expression), "call"))

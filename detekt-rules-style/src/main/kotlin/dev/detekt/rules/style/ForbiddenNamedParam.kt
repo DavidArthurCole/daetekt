@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.style
 
 import dev.detekt.api.Config
@@ -10,9 +12,11 @@ import dev.detekt.api.config
 import dev.detekt.api.valuesWithReason
 import dev.detekt.psi.FunctionMatcher.Companion.fromFunctionSignature
 import dev.detekt.rules.style.ForbiddenMethodCall.ForbiddenMethod
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.allOverriddenSymbols
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -63,7 +67,7 @@ class ForbiddenNamedParam(config: Config) :
     private fun check(expression: KtCallExpression) {
         if (expression.valueArguments.none { it.isNamed() }) return
         analyze(expression) {
-            expression.resolveToCall()?.singleFunctionCallOrNull()?.let {
+            expression.tryResolveCall()?.single?.function?.let {
                 sequence {
                     yield(it.symbol)
                     yieldAll(it.symbol.allOverriddenSymbols)

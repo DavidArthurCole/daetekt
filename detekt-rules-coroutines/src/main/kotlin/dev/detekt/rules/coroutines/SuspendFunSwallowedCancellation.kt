@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.coroutines
 
 import com.intellij.psi.PsiElement
@@ -8,14 +10,13 @@ import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.rules.coroutines.utils.CoroutineCallableIds
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.expressions.expectedType
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaCompoundVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbols
-import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -54,6 +55,7 @@ import org.jetbrains.kotlin.psi.psiUtil.anyDescendantOfType
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * `suspend` functions should not be called inside `runCatching`'s lambda block, because `runCatching` catches all the
@@ -179,8 +181,7 @@ class SuspendFunSwallowedCancellation(config: Config) :
         super.visitCallExpression(expression)
 
         val callableId = analyze(expression) {
-            expression.resolveToCall()
-                ?.successfulFunctionCallOrNull()
+            expression.resolveSuccessfulCall()
                 ?.symbol
                 ?.callableId
         }
@@ -229,8 +230,7 @@ class SuspendFunSwallowedCancellation(config: Config) :
         when (element) {
             is KtCallExpression -> {
                 analyze(element) {
-                    val functionSymbol = element.resolveToCall()
-                        ?.successfulFunctionCallOrNull()
+                    val functionSymbol = element.resolveSuccessfulCall()
                         ?.symbol
                         as? KaNamedFunctionSymbol
 
@@ -242,8 +242,7 @@ class SuspendFunSwallowedCancellation(config: Config) :
                 val parentCallExpression = element.getParentOfType<KtCallExpression>(true) ?: return false
                 val elementArgument = element.getArgumentExpression()
                 analyze(parentCallExpression) {
-                    val valueSymbol = parentCallExpression.resolveToCall()
-                        ?.successfulFunctionCallOrNull()
+                    val valueSymbol = parentCallExpression.resolveSuccessfulCall()
                         ?.valueArgumentMapping
                         ?.get(elementArgument)
                         ?.symbol
@@ -266,14 +265,14 @@ class SuspendFunSwallowedCancellation(config: Config) :
 
             is KtCallExpression, is KtOperationExpression -> {
                 analyze(this) {
-                    resolveToCall()
-                        ?.successfulCallOrNull<KaCompoundVariableAccessCall>()
+                    val call = (this@hasSuspendCalls as? KtResolvableCall)?.resolveSuccessfulCall()
+                    (call as? KaCompoundVariableAccessCall)
                         ?.compoundOperation
                         ?.operationCall
                         ?.signature
                         ?.symbol
                         ?.isSuspend
-                        ?: (resolveToCall()?.successfulFunctionCallOrNull()?.symbol as? KaNamedFunctionSymbol)
+                        ?: (call?.function?.symbol as? KaNamedFunctionSymbol)
                             ?.isSuspend
                         ?: false
                 }
@@ -281,8 +280,7 @@ class SuspendFunSwallowedCancellation(config: Config) :
 
             is KtNameReferenceExpression -> {
                 analyze(this) {
-                    resolveToCall()
-                        ?.successfulCallOrNull<KaCallableMemberCall<*, *>>()
+                    (this@hasSuspendCalls.resolveSuccessfulCall() as? KaCallableMemberCall<*, *>)
                         ?.symbol
                         ?.callableId == CoroutineCallableIds.CoroutineContextCallableId
                 }

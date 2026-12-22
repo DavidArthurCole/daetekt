@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -6,8 +8,10 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.types.KaStandardTypeClassIds
 import org.jetbrains.kotlin.analysis.api.types.arrayElementType
@@ -59,7 +63,7 @@ class ArrayPrimitive(config: Config) :
 
     private fun KtCallExpression.returnsArrayPrimitive(): Boolean =
         analyze(this) {
-            val functionCall = resolveToCall()?.singleFunctionCallOrNull() ?: return false
+            val functionCall = tryResolveCall()?.single?.function ?: return false
             val returnType = functionCall.signature.returnType
             return returnType.arrayElementType?.classId in KaStandardTypeClassIds.PRIMITIVES
         }

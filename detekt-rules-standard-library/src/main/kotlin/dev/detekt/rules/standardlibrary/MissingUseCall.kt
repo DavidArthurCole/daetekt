@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import com.intellij.psi.PsiElement
@@ -8,14 +10,16 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.expressions.returnType
 import org.jetbrains.kotlin.analysis.api.resolution.KaCallableMemberCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.successfulCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
@@ -48,6 +52,7 @@ import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfTypes
 import org.jetbrains.kotlin.psi.psiUtil.parents
 import org.jetbrains.kotlin.psi.psiUtil.siblings
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * Prefer using the `use` function with `Closeable` or `AutoCloseable`. As `use` function ensures proper closure of
@@ -131,7 +136,8 @@ class MissingUseCall(config: Config) :
         val symbol = if (expr is KtObjectLiteralExpression) {
             expr.symbol
         } else {
-            KtPsiUtil.safeDeparenthesize(expr).resolveToCall()?.singleFunctionCallOrNull()?.symbol?.returnType?.symbol
+            (KtPsiUtil.safeDeparenthesize(expr) as? KtResolvableCall)
+                ?.tryResolveCall()?.single?.function?.symbol?.returnType?.symbol
         } ?: return false
         return isChildOfCloseable(symbol)
     }
@@ -202,17 +208,17 @@ class MissingUseCall(config: Config) :
 
     context(_: KaSession)
     private fun KtQualifiedExpression.doesEndWithUse(): Boolean {
-        receiverExpression.resolveToCall()?.successfulCallOrNull<KaCallableMemberCall<*, *>>()?.symbol?.let {
+        ((receiverExpression as? KtResolvableCall)?.resolveSuccessfulCall() as? KaCallableMemberCall<*, *>)?.symbol?.let {
             usedReferences.add(it)
         }
-        return selectorExpression?.resolveToCall()?.singleFunctionCallOrNull()?.symbol?.callableId
+        return (selectorExpression as? KtResolvableCall)?.tryResolveCall()?.single?.function?.symbol?.callableId
             ?.asSingleFqName() in useFqNames
     }
 
     context(_: KaSession)
     private fun KtElement?.isCloseableNotUsed(): Boolean {
         this ?: return true
-        return resolveToCall()?.singleFunctionCallOrNull()?.symbol as? KaSymbol in usedReferences
+        return (this as? KtResolvableCall)?.tryResolveCall()?.single?.function?.symbol as? KaSymbol in usedReferences
     }
 
     context(_: KaSession)
@@ -303,7 +309,8 @@ class MissingUseCall(config: Config) :
 
     context(_: KaSession)
     private fun KtQualifiedExpression.firstCallableReceiverOrNull(): KtElement? {
-        fun KtExpression.isCallableExpression(): Boolean = resolveToCall()?.singleFunctionCallOrNull() != null
+        fun KtExpression.isCallableExpression(): Boolean =
+            (this as? KtResolvableCall)?.tryResolveCall()?.single?.function != null
 
         var expression = receiverExpression
 

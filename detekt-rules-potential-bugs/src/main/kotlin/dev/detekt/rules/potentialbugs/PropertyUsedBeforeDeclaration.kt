@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.potentialbugs
 
 import com.intellij.psi.PsiElement
@@ -6,11 +8,14 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
-import org.jetbrains.kotlin.analysis.api.resolution.successfulVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
+import org.jetbrains.kotlin.analysis.api.resolution.variable
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.symbol
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -108,7 +113,7 @@ private class PropertyUsageReporter(
     private fun reportIfUsedBeforeDeclaration(reference: KtNameReferenceExpression) {
         val property = allProperties[reference.text] ?: return
         if (property in declaredProperties) return
-        val resolvedProperty = reference.resolveToCall()?.successfulVariableAccessCall()?.symbol?.callableId
+        val resolvedProperty = reference.resolveSuccessfulCall()?.variable?.symbol?.callableId
         if (property != resolvedProperty) return
 
         if (reportedReferences.add(reference)) {
@@ -137,7 +142,7 @@ private class PropertyUsageReporter(
 
     context(_: KaSession)
     private fun KtCallExpression.resolveToPrivateClassFunction(): KtNamedFunction? =
-        (resolveToCall()?.singleFunctionCallOrNull()?.symbol?.psi as? KtNamedFunction)
+        (tryResolveCall()?.single?.function?.symbol?.psi as? KtNamedFunction)
             ?.takeIf { it.parent == classOrObject.body && it.hasModifier(KtTokens.PRIVATE_KEYWORD) }
 }
 

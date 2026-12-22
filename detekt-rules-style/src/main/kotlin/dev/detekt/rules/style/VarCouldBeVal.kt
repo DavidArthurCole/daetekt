@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.style
 
 import dev.detekt.api.ActiveByDefault
@@ -15,10 +17,11 @@ import dev.detekt.psi.isLateinit
 import dev.detekt.psi.isOverride
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
-import org.jetbrains.kotlin.analysis.api.resolution.singleVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
+import org.jetbrains.kotlin.analysis.api.resolution.variable
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.symbol
@@ -45,6 +48,7 @@ import org.jetbrains.kotlin.psi.psiUtil.isObjectLiteral
 import org.jetbrains.kotlin.psi.psiUtil.isPrivate
 import org.jetbrains.kotlin.psi.psiUtil.lastBlockStatementOrThis
 import org.jetbrains.kotlin.psi.psiUtil.parents
+import org.jetbrains.kotlin.resolution.KtResolvableCall
 
 /**
  * Reports var declarations (both local variables and private class properties) that could be val,
@@ -112,7 +116,7 @@ class VarCouldBeVal(config: Config) :
             if (assignments.isNullOrEmpty()) return false
             val declarationSymbol = symbol
             return assignments.any { assignment ->
-                val assignedSymbol = assignment.resolveToCall()?.singleVariableAccessCall()?.symbol
+                val assignedSymbol = (assignment as? KtResolvableCall)?.tryResolveCall()?.single?.variable?.symbol
                 if (assignedSymbol != null) {
                     assignedSymbol == declarationSymbol
                 } else {

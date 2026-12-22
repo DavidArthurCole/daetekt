@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.complexity
 
 import dev.detekt.api.Config
@@ -10,9 +12,11 @@ import dev.detekt.api.config
 import dev.detekt.api.valuesWithReason
 import dev.detekt.psi.FunctionMatcher
 import dev.detekt.psi.FunctionMatcher.Companion.fromFunctionSignature
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
-import org.jetbrains.kotlin.analysis.api.resolution.singleFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
+import org.jetbrains.kotlin.analysis.api.resolution.function
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtLambdaArgument
@@ -70,7 +74,7 @@ class NamedArguments(config: Config) :
     @Suppress("ReturnCount")
     private fun KtCallExpression.canNameArguments(): Boolean =
         analyze(this) {
-            val functionCall = resolveToCall()?.singleFunctionCallOrNull() ?: return false
+            val functionCall = tryResolveCall()?.single?.function ?: return false
             if (ignoreMethods.any { it.value.match(functionCall.symbol) }) return false
             if (!functionCall.symbol.hasStableParameterNames) return false
 

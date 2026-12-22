@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.standardlibrary
 
 import dev.detekt.api.ActiveByDefault
@@ -8,12 +10,13 @@ import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.psi.getCalleeExpressionIfAny
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
-import org.jetbrains.kotlin.analysis.api.resolution.singleVariableAccessCall
+import org.jetbrains.kotlin.analysis.api.resolution.single
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
+import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall
+import org.jetbrains.kotlin.analysis.api.resolution.variable
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.symbol
 import org.jetbrains.kotlin.name.FqName
@@ -92,7 +95,7 @@ class UnnecessaryFilter(config: Config) :
             val callableId = ((this@matchingCall as? KtResolvableCall)?.resolveSuccessfulCall() as? KaFunctionCall<*>)
                 ?.symbol
                 ?.callableId
-                ?: resolveToCall()?.singleVariableAccessCall()?.symbol?.callableId
+                ?: (this@matchingCall as? KtResolvableCall)?.tryResolveCall()?.single?.variable?.symbol?.callableId
             callableId?.asSingleFqName()?.takeIf { it in fqNames }
         }
     }

@@ -1,3 +1,5 @@
+@file:OptIn(KaExperimentalApi::class)
+
 package dev.detekt.rules.coroutines
 
 import com.intellij.psi.PsiElement
@@ -6,10 +8,10 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.components.resolveToCall
+import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.expressions.expressionType
 import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
-import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulCall
 import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
@@ -62,8 +64,7 @@ class SuspendFunInFinallySection(config: Config) :
 
     private fun shouldReport(expression: KtCallExpression, topParent: KtFinallySection): Boolean =
         analyze(expression) {
-            val isSuspend = expression.resolveToCall()
-                ?.successfulFunctionCallOrNull()
+            val isSuspend = expression.resolveSuccessfulCall()
                 ?.isSuspendCall()
                 ?: false
             if (!isSuspend) return false
@@ -84,8 +85,7 @@ class SuspendFunInFinallySection(config: Config) :
     private fun Sequence<KtCallExpression>.findFunction(fqName: String) =
         firstOrNull {
             analyze(it) {
-                it.resolveToCall()
-                    ?.successfulFunctionCallOrNull()
+                it.resolveSuccessfulCall()
                     ?.symbol
                     ?.callableId
                     ?.run { asSingleFqName().asString() } == fqName
