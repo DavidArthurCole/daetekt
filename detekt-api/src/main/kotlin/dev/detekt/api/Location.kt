@@ -2,7 +2,6 @@ package dev.detekt.api
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
-import dev.drewhamilton.poko.Poko
 import org.jetbrains.kotlin.diagnostics.PsiDiagnosticUtils
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.psiUtil.endOffset
@@ -68,12 +67,15 @@ class Location(val source: SourceLocation, val endSource: SourceLocation, val te
 /**
  * Stores line and column information of a location.
  */
-@Poko
 class SourceLocation(val line: Int, val column: Int) : Comparable<SourceLocation> {
     init {
         require(line > 0) { "The source location line must be greater than 0" }
         require(column > 0) { "The source location column must be greater than 0" }
     }
+
+    override fun equals(other: Any?): Boolean = other is SourceLocation && line == other.line && column == other.column
+
+    override fun hashCode(): Int = line * 31 + column
 
     override fun toString(): String = "$line:$column"
 
@@ -83,12 +85,15 @@ class SourceLocation(val line: Int, val column: Int) : Comparable<SourceLocation
 /**
  * Stores character start and end positions of a text file.
  */
-@Poko
 class TextLocation(val start: Int, val end: Int) {
     init {
         require(start >= 0) { "start can't be negative" }
         require(end >= start) { "end must be greater than or equal to start" }
     }
+
+    override fun equals(other: Any?): Boolean = other is TextLocation && start == other.start && end == other.end
+
+    override fun hashCode(): Int = start * 31 + end
 
     override fun toString(): String = "$start:$end"
 }

@@ -11,7 +11,6 @@ import dev.detekt.api.valuesWithReason
 import dev.detekt.psi.FunctionMatcher
 import dev.detekt.psi.FunctionMatcher.Companion.fromFunctionSignature
 import dev.detekt.psi.getCalleeExpressionIfAny
-import org.jetbrains.kotlin.K1Deprecation
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.resolveToCall
@@ -39,7 +38,6 @@ import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
 import org.jetbrains.kotlin.psi.KtPostfixExpression
 import org.jetbrains.kotlin.psi.KtPrefixExpression
 import org.jetbrains.kotlin.psi.psiUtil.isDotSelector
-import org.jetbrains.kotlin.resolve.calls.util.asCallableReferenceExpression
 
 /**
  * Reports all method or constructor invocations that are forbidden.
@@ -116,9 +114,10 @@ class ForbiddenMethodCall(config: Config) :
 
     private fun check(expression: KtExpression) {
         analyze(expression) {
-            @OptIn(K1Deprecation::class)
+            val callableReference = expression as? KtCallableReferenceExpression
+                ?: (expression.parent as? KtCallableReferenceExpression)?.takeIf { it.callableReference == expression }
             val call = expression.resolveToCall()
-                ?: expression.asCallableReferenceExpression()?.resolveToCall()
+                ?: callableReference?.resolveToCall()
                 ?: return
 
             val successfulCall = call.successfulCallOrNull<KaCall>() ?: return

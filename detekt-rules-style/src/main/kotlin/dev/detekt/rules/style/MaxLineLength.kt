@@ -17,7 +17,7 @@ import dev.detekt.psi.lastArgumentMatchesKotlinReferenceUrlSyntax
 import dev.detekt.psi.lastArgumentMatchesMarkdownUrlSyntax
 import dev.detekt.psi.lastArgumentMatchesUrl
 import org.jetbrains.kotlin.KtPsiSourceFileLinesMapping
-import org.jetbrains.kotlin.diagnostics.DiagnosticUtils.getLineAndColumnRangeInPsiFile
+import org.jetbrains.kotlin.diagnostics.PsiDiagnosticUtils.getLineAndColumnRangeInPsiFile
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.psiUtil.getNonStrictParentOfType

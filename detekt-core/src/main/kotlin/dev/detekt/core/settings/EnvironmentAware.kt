@@ -22,7 +22,7 @@ import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtLibraryMod
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSdkModule
 import org.jetbrains.kotlin.analysis.project.structure.builder.buildKtSourceModule
 import org.jetbrains.kotlin.cli.common.config.kotlinSourceRoots
-import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreApplicationEnvironment
 import org.jetbrains.kotlin.cli.jvm.config.jvmClasspathRoots
 import org.jetbrains.kotlin.cli.jvm.modules.CoreJrtFileSystem
 import org.jetbrains.kotlin.config.CompilerConfiguration
@@ -68,7 +68,7 @@ internal class EnvironmentFacade(
 ) : AutoCloseable,
     EnvironmentAware {
 
-    private var sourceModule: KaSourceModule
+    private lateinit var sourceModule: KaSourceModule
 
     private val disposable: Disposable = Disposer.newDisposable()
 
@@ -187,7 +187,7 @@ private fun KtLibraryModuleBuilder.addRoots(
 @OptIn(CoreEnvironmentDeprecation::class)
 private fun clearJarCaches() {
     ZipHandler.clearFileAccessorCache()
-    val applicationEnvironment = KotlinCoreEnvironment.applicationEnvironment ?: return
+    val applicationEnvironment = KotlinCoreApplicationEnvironment.instance ?: return
     (applicationEnvironment.jarFileSystem as? CoreJarFileSystem)?.clearHandlersCache()
     (applicationEnvironment.jrtFileSystem as? CoreJrtFileSystem)?.clearRoots()
 }

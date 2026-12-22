@@ -5,7 +5,7 @@ jacoco = "0.8.16"
 jdk = "25"
 jvmTarget = "17"
 junit = "6.1.3"
-kotlin-analysisApi = "2.5.0"
+kotlin-analysisApi = "2.5.20-Beta1"
 ktlint = "2.0.0"
 slf4j = "2.0.20"
 
@@ -18,7 +18,7 @@ develocity-plugin = { module = "com.gradle.develocity:com.gradle.develocity.grad
 dokka-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version = "2.3.1" }
 vanniktech-mavenPublish-plugin = { module = "com.vanniktech:gradle-maven-publish-plugin", version = "0.37.0" }
 # KGP version is decoupled from the Analysis API version and can be updated independently.
-kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version = "2.5.0" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version = "2.5.20-Beta1" }
 
 # This represents the oldest AGP 9 version that is supported by detekt.
 # This should only be updated when updating the minimum version supported by detekt's Gradle plugin.

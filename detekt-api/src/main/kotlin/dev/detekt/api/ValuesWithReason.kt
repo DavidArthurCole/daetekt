@@ -1,7 +1,5 @@
 package dev.detekt.api
 
-import dev.drewhamilton.poko.Poko
-
 /**
  * This factory method can be used by rule authors to specify one or many configuration values along with an
  * explanation for each value. For example:
@@ -30,14 +28,25 @@ fun valuesWithReason(values: List<ValueWithReason>): ValuesWithReason = ValuesWi
  * [ValuesWithReason] is essentially the same as [List] of [ValueWithReason]. Due to type erasure we cannot use the
  * list directly. Instances of this type should always created using the [valuesWithReason] factory method.
  */
-@Poko
 class ValuesWithReason internal constructor(private val values: List<ValueWithReason>) :
-    Iterable<ValueWithReason> by values
+    Iterable<ValueWithReason> by values {
+    override fun equals(other: Any?): Boolean = other is ValuesWithReason && values == other.values
+
+    override fun hashCode(): Int = values.hashCode()
+
+    override fun toString(): String = "ValuesWithReason(values=$values)"
+}
 
 /**
  * A ValueWithReason represents a single configuration value that may have an explanation as to why it is used.
  * @property value the actual value that is configured
  * @property reason an optional explanation for the configured value
  */
-@Poko
-class ValueWithReason(val value: String, val reason: String? = null)
+class ValueWithReason(val value: String, val reason: String? = null) {
+    override fun equals(other: Any?): Boolean =
+        other is ValueWithReason && value == other.value && reason == other.reason
+
+    override fun hashCode(): Int = value.hashCode() * 31 + reason.hashCode()
+
+    override fun toString(): String = "ValueWithReason(value=$value, reason=$reason)"
+}

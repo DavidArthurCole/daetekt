@@ -1,11 +1,8 @@
 package dev.detekt.api
 
-import dev.drewhamilton.poko.Poko
-
 /**
  * Anything that can be expressed as a numeric value for projects.
  */
-@Poko
 open class ProjectMetric(
     val type: String,
     val value: Int,
@@ -13,6 +10,12 @@ open class ProjectMetric(
     val isDouble: Boolean = false,
     val conversionFactor: Int = DEFAULT_FLOAT_CONVERSION_FACTOR,
 ) {
+    private val components: List<Any>
+        get() = listOf(type, value, priority, isDouble, conversionFactor)
+
+    override fun equals(other: Any?): Boolean = other is ProjectMetric && components == other.components
+
+    override fun hashCode(): Int = components.hashCode()
 
     override fun toString(): String {
         val stringValue = if (isDouble) {

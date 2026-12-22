@@ -125,7 +125,7 @@ testing {
 
 kotlin {
     @OptIn(ExperimentalBuildToolsApi::class, ExperimentalKotlinGradlePluginApi::class)
-    compilerVersion = "2.5.0"
+    compilerVersion = "2.5.20-Beta1"
 
     compilerOptions {
         jvmTarget = JvmTarget.JVM_1_8

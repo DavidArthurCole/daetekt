@@ -13,7 +13,6 @@ import dev.detekt.api.config
 import dev.detekt.psi.isActual
 import dev.detekt.psi.isLateinit
 import dev.detekt.psi.isOverride
-import org.jetbrains.kotlin.K1Deprecation
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.resolveToCall
@@ -26,6 +25,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.symbol
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockExpression
+import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtIfExpression
@@ -35,6 +35,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtObjectLiteralExpression
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtPsiUtil
 import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtReturnExpression
 import org.jetbrains.kotlin.psi.KtUnaryExpression
@@ -43,7 +44,7 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 import org.jetbrains.kotlin.psi.psiUtil.isObjectLiteral
 import org.jetbrains.kotlin.psi.psiUtil.isPrivate
 import org.jetbrains.kotlin.psi.psiUtil.lastBlockStatementOrThis
-import org.jetbrains.kotlin.util.containingNonLocalDeclaration
+import org.jetbrains.kotlin.psi.psiUtil.parents
 
 /**
  * Reports var declarations (both local variables and private class properties) that could be val,
@@ -239,10 +240,11 @@ class VarCouldBeVal(config: Config) :
                 else -> {
                     // Check for whether property belongs to an anonymous object
                     // defined in a function.
-                    @OptIn(K1Deprecation::class)
                     containingClassOrObject
                         ?.takeIf { it.isObjectLiteral() }
-                        ?.containingNonLocalDeclaration() != null
+                        ?.parents
+                        ?.filterIsInstance<KtDeclaration>()
+                        ?.any { !KtPsiUtil.isLocal(it) } == true
                 }
             }
 

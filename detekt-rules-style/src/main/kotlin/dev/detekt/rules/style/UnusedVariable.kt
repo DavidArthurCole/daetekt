@@ -11,7 +11,6 @@ import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
 import dev.detekt.api.config
-import org.jetbrains.kotlin.K1Deprecation
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSuccessfulSymbol
@@ -31,8 +30,6 @@ import org.jetbrains.kotlin.psi.KtValueArgumentList
 import org.jetbrains.kotlin.psi.KtVariableDeclaration
 import org.jetbrains.kotlin.psi.psiUtil.getChildrenOfType
 import org.jetbrains.kotlin.resolution.KtResolvable
-import org.jetbrains.kotlin.resolve.source.getPsi
-import org.jetbrains.kotlin.resolve.source.toSourceElement
 import org.jetbrains.kotlin.utils.addIfNotNull
 
 /**
@@ -150,9 +147,6 @@ private class UnusedVariableVisitor(private val allowedNames: Regex) : DetektVis
         (this as? KtResolvable)?.resolveSuccessfulSymbol() as? KaVariableSymbol
 
     private fun registerNewDeclaration(declaration: KtNamedDeclaration) {
-        @OptIn(K1Deprecation::class)
-        declaration.toSourceElement().getPsi()?.also {
-            variables[it] = declaration
-        }
+        variables[declaration] = declaration
     }
 }

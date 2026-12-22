@@ -1,7 +1,6 @@
 package dev.detekt.api
 
 import dev.detekt.api.internal.validateIdentifier
-import dev.drewhamilton.poko.Poko
 import org.jetbrains.kotlin.config.LanguageVersionSettings
 import org.jetbrains.kotlin.psi.KtFile
 import java.net.URI
@@ -95,11 +94,14 @@ open class Rule(val config: Config, val description: String, val url: URI? = nul
     }
 }
 
-@Poko
 class RuleName(val value: String) {
     init {
         validateIdentifier(value)
     }
+
+    override fun equals(other: Any?): Boolean = other is RuleName && value == other.value
+
+    override fun hashCode(): Int = value.hashCode()
 
     override fun toString(): String = value
 }
