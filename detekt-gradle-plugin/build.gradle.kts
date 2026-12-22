@@ -29,8 +29,8 @@ version = Versions.currentOrSnapshot()
 
 val jvmTarget = 8
 
-tapmoc {
-    java(jvmTarget)
+tasks.withType<JavaCompile>().configureEach {
+    options.release = jvmTarget
 }
 
 tasks.withType<KotlinJvmCompile>().configureEach {
@@ -127,6 +127,7 @@ kotlin {
     compilerVersion = "2.4.21"
 
     compilerOptions {
+        jvmTarget = JvmTarget.JVM_1_8
         apiVersion = KotlinVersion.KOTLIN_2_0
         languageVersion = KotlinVersion.KOTLIN_2_0
         freeCompilerArgs.add("-Xwarning-level=DEPRECATED_LANGUAGE_VERSION:disabled")
