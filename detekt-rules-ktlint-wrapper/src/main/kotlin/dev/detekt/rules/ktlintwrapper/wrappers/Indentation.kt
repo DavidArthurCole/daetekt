@@ -47,7 +47,7 @@ internal class Indentation(config: Config) :
             ?.takeIf { it.nextSibling is PsiComment && message.startsWith(UNEXPECTED_INDENTATION) }
         val function = (whiteSpace?.prevSibling as? KtNamedFunction)?.takeIf { it.equalsToken != null }
         val functionIndent = (function?.prevSibling as? PsiWhiteSpace)?.indent().orEmpty()
-        return function != null && whiteSpace?.indent() == functionIndent
+        return function != null && whiteSpace.indent() == functionIndent
     }
 
     private fun PsiWhiteSpace.indent(): String = text.substringAfterLast('\n')

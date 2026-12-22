@@ -17,6 +17,7 @@ dependencies {
     api(projects.detektApi)
     api(projects.detektTooling)
     implementation(libs.kotlin.analysisApiImplementation)
+    compileOnly(libs.kotlin.analysisApiIntellijImplementationComponents)
     implementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
     api(libs.kotlin.analysisApiSurface)
     implementation(libs.kotlin.analysisApiStandaloneSurface)

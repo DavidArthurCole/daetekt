@@ -69,7 +69,12 @@ class UnusedImport(config: Config) :
         }
         private val staticReferencesAsString: Set<String> by lazy {
             staticReferences
-                .filterNot { it.isNeverImported() }
+                .filterNot { reference ->
+                    analyze(reference) {
+                        @OptIn(KaExperimentalApi::class)
+                        reference.resolveSuccessfulSymbol().isNeverImported()
+                    }
+                }
                 .mapTo(mutableSetOf()) { it.text.trim('`') }
         }
         private val importableNamedReferences: Map<KtReferenceExpression, Set<FqName>> by lazy {
@@ -228,12 +233,6 @@ class UnusedImport(config: Config) :
                 @OptIn(KaExperimentalApi::class)
                 val symbol = resolveSuccessfulSymbol()
                 if (symbol.isNeverImported()) null else symbol?.fqNamesForImport.orEmpty()
-            }
-
-        private fun KtReferenceExpression.isNeverImported(): Boolean =
-            analyze(this) {
-                @OptIn(KaExperimentalApi::class)
-                resolveSuccessfulSymbol().isNeverImported()
             }
 
         private fun KaSymbol?.isNeverImported(): Boolean =
