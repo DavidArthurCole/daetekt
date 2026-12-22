@@ -1,6 +1,6 @@
 object Versions {
 
-    const val DETEKT: String = "2.1.1-dae.2.5.0"
+    const val DETEKT: String = "2.1.2-dae.2.5.20"
     const val SNAPSHOT_NAME: String = "main"
 
     fun currentOrSnapshot(): String {
