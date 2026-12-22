@@ -71,6 +71,7 @@ class DetektBasePlugin : Plugin<Project> {
         project.registerPluginsConfiguration(extension)
         project.setTaskDefaults(extension)
         project.registerSourceSetTasks(extension)
+        project.warnOnSpringDependencyManagementPlugin()
     }
 
     private fun Project.registerPluginsConfiguration(extension: DetektExtension) {
@@ -99,6 +100,12 @@ class DetektBasePlugin : Plugin<Project> {
                     project.objects.named(TargetJvmEnvironment::class.java, TargetJvmEnvironment.STANDARD_JVM)
                 )
             }
+        }
+    }
+
+    private fun Project.warnOnSpringDependencyManagementPlugin() {
+        pluginManager.withPlugin(SPRING_DEPENDENCY_MANAGEMENT_PLUGIN_ID) {
+            logger.warn(SPRING_DEPENDENCY_MANAGEMENT_WARNING)
         }
     }
 
@@ -150,6 +157,15 @@ class DetektBasePlugin : Plugin<Project> {
         private const val DEFAULT_DISABLE_RULESETS_VALUE = false
         private const val DEFAULT_ALL_RULES_VALUE = false
         private const val DEFAULT_BUILD_UPON_DEFAULT_CONFIG_VALUE = false
+        private const val SPRING_DEPENDENCY_MANAGEMENT_PLUGIN_ID = "io.spring.dependency-management"
+        private const val SPRING_DEPENDENCY_MANAGEMENT_WARNING =
+            "The '$SPRING_DEPENDENCY_MANAGEMENT_PLUGIN_ID' Gradle plugin is applied in this project " +
+                "alongside detekt. It applies global dependency management to all configurations, " +
+                "which can override the Kotlin version required by detekt and cause detekt to fail. " +
+                "Consider removing '$SPRING_DEPENDENCY_MANAGEMENT_PLUGIN_ID' and using Gradle's " +
+                "built-in platform support instead. " +
+                "See https://github.com/spring-gradle-plugins/dependency-management-plugin/issues/369 " +
+                "and https://detekt.dev/docs/gettingstarted/gradle#dependencies for more information."
     }
 }
 

@@ -20,7 +20,7 @@ fun KtElement.isSuppressedBy(id: String, aliases: Set<String>, ruleSetId: RuleSe
     val suppressions = allAnnotationEntries()
         .filter { it.typeReference?.text in suppressionAnnotations }
         .flatMap { it.valueArguments }
-        .mapNotNull { it.getArgumentExpression()?.text }
+        .mapNotNull { it.getArgumentExpression()?.text.toString() }
         .toList()
     if (suppressions.isEmpty() || isForbiddenSuppressById(id)) return false
 

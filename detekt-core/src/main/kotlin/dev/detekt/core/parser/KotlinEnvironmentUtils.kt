@@ -32,7 +32,7 @@ import java.nio.file.attribute.BasicFileAttributes
  * Be aware that if any path of [pathsToAnalyze] is a directory it is scanned for java and kotlin files.
  */
 @Suppress("LongParameterList")
-fun createCompilerConfiguration(
+internal fun createCompilerConfiguration(
     pathsToAnalyze: List<Path>,
     classpath: List<Path>,
     apiVersion: String?,

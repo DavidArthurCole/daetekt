@@ -16,8 +16,7 @@ val generatedDeprecationsFiles = configurations.resolvable("generatedDeprecation
 dependencies {
     api(projects.detektApi)
     api(projects.detektTooling)
-    api(libs.kotlin.analysisApiImplementation)
-    compileOnly(libs.kotlin.analysisApiIntellijImplementationComponents)
+    implementation(libs.kotlin.analysisApiImplementation)
     implementation(libs.kotlin.analysisApiIntellijApiSurfaceComponents)
     api(libs.kotlin.analysisApiSurface)
     implementation(libs.kotlin.analysisApiStandaloneSurface)
@@ -125,10 +124,12 @@ val generateDeprecationList = tasks.register("generateDeprecationList") {
 
 tasks.processResources {
     inputs.files(generateDefaultDetektConfig, generateDeprecationList)
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.sourcesJar {
     inputs.files(generateDefaultDetektConfig, generateDeprecationList)
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.register<Test>("stressTest") {
